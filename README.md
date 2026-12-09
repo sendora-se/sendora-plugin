@@ -33,18 +33,12 @@ Gemini CLI:
 gemini extensions install https://github.com/sendora-se/sendora-plugin
 ```
 
-Cursor: clone this repository into Cursor's folder of local plugins, then
-run **Developer: Reload Window**.
+Cursor: clone this repository, `sendora-se/sendora-plugin`, into the folder
+`~/.cursor/plugins/local/sendora`, then run **Developer: Reload Window**.
 
-```
-git clone https://github.com/sendora-se/sendora-plugin ~/.cursor/plugins/local/sendora
-```
-
-The skills alone, for any agent that reads skills:
-
-```
-npx skills add sendora-se/sendora-plugin
-```
+The skills alone, for any agent that reads skills: add them from this
+repository, `sendora-se/sendora-plugin`, with the command-line tool from
+skills.sh.
 
 ## Connect
 
