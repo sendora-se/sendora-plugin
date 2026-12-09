@@ -1,0 +1,32 @@
+{
+  "name": "sendora",
+  "version": "2.0.30",
+  "description": "Build and debug your Sendora email integration with a skill for each SDK and Sendora's MCP server: read the docs, send test mail, follow each message and check your domains' DNS records.",
+  "author": {
+    "name": "Sendora AB",
+    "email": "support@sendora.se",
+    "url": "https://sendorahq.com"
+  },
+  "homepage": "https://sendora.se/docs/mcp",
+  "license": "MIT",
+  "keywords": [
+    "sendora",
+    "mcp",
+    "email",
+    "transactional"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Sendora",
+    "shortDescription": "Build and debug your Sendora email integration",
+    "longDescription": "Build and debug your Sendora email integration with a skill for each SDK and Sendora's MCP server: read the docs, send test mail, follow each message and check your domains' DNS records.",
+    "developerName": "Sendora AB",
+    "category": "Developer Tools",
+    "websiteURL": "https://sendora.se/docs/mcp",
+    "privacyPolicyURL": "https://sendorahq.com/privacy",
+    "termsOfServiceURL": "https://sendorahq.com/terms",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "sendora",
+  "owner": {
+    "name": "Sendora AB",
+    "email": "support@sendora.se"
+  },
+  "metadata": {
+    "description": "Build and debug your Sendora email integration with a skill for each SDK and Sendora's MCP server: read the docs, send test mail, follow each message and check your domains' DNS records."
+  },
+  "plugins": [
+    {
+      "name": "sendora",
+      "source": "./",
+      "description": "Build and debug your Sendora email integration with a skill for each SDK and Sendora's MCP server: read the docs, send test mail, follow each message and check your domains' DNS records."
+    }
+  ]
+}
