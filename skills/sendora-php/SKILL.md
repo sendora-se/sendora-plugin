@@ -7,8 +7,8 @@ description: Send email through Sendora with the sendora/sendora-php package, re
 
 `sendora/sendora-php` is the PHP client for the Sendora API. It runs on
 PHP 8.2 or newer with ext-curl and ext-json, and is typed for PHPStan.
-The README of this package, `README.md` at its root, is the complete
-reference: every call, every error code and every event is in it.
+The README beside this skill is the complete reference: every call,
+every error code and every event is in it.
 
 ## Rules
 
@@ -127,7 +127,7 @@ reference: every call, every error code and every event is in it.
 - In a Laravel app, install `sendora/sendora-laravel`, which installs
   this package. `MAIL_MAILER=sendora` sends Laravel's mail, the clients
   come from the container, and the package's route checks each webhook
-  and fires a Laravel event. Its README has the settings.
+  and fires a Laravel event.
 
 ## The shape of a call
 
@@ -159,7 +159,7 @@ try {
 
 ## Where to read more
 
-- The README of this package: every method, every error code, retries,
+- The README beside this skill: every method, every error code, retries,
   webhooks and events, the Symfony Mailer transport, Symfony's webhook
   parser, testing, logging and tracing.
 - The guides and the HTTP reference at https://sendora.se/docs.

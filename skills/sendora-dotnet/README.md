@@ -1689,13 +1689,6 @@ dump, a snapshot debugger, and what your own code or handlers log or throw,
 such as a whole request or answer. So is .NET's exception for an
 attachment's file that cannot be read, whose message gives the path.
 
-## For coding agents
-
-This README is in every package, and so in the folder that NuGet installs
-it to, such as `~/.nuget/packages/sendora/<version>/README.md`. Every public
-member carries XML documentation, nearly all with an example, which your
-editor shows.
-
 ## Versions
 
 The packages follow semantic versioning. Only a new major version can break

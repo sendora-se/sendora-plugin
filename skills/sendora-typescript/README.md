@@ -619,12 +619,6 @@ lost connection or a server error, so nothing is created twice. Nothing
 else is retried. `new Sendora({ maxRetries: 0 })` turns retries off;
 `timeoutMs` sets the limit per attempt.
 
-## For coding agents
-
-The package ships `skills/sendora/SKILL.md`, a short guide in the agent
-skill format with the rules above; point your agent at it or at this
-README. Every exported symbol carries JSDoc with an example.
-
 ## Docs
 
 Guides and the HTTP reference: [sendora.se/docs](https://sendora.se/docs).

@@ -1497,15 +1497,6 @@ does a struct of yours that holds an SDK value in an unexported field, which
 `sendoratest.Server`, and each `Send` that it records, print what they hold,
 the body included, since they keep what your test sent.
 
-## For coding agents
-
-The module holds this README and `skills/sendora/SKILL.md`, a short guide in
-the agent skill format with the rules above. Both sit in the module cache,
-under `$(go env GOMODCACHE)/sendora.se/go/sendora@<version>/`. Point your
-agent at the skill or at this README. Every exported name has a doc comment,
-which your editor shows. pkg.go.dev shows them too, with an example of each
-call.
-
 ## Versions
 
 The module follows semantic versioning. Before 1.0.0, a minor version can

@@ -7,10 +7,9 @@ description: Send email through Sendora with the Go module sendora.se/go/sendora
 
 `sendora.se/go/sendora` is the Go client for the Sendora API. It runs on
 Go 1.27 and newer, and needs nothing but the standard library. Its package
-`sendoratest` holds a stand-in Sendora for tests. The README beside this
-skill is the complete reference: every call, every error code and every
-event is in it. Both sit in the module cache, under
-`$(go env GOMODCACHE)/sendora.se/go/sendora@<version>/`.
+`sendoratest` holds a stand-in Sendora for tests.
+The README beside this skill is the complete reference: every call,
+every error code and every event is in it.
 
 ## Rules
 

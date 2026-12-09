@@ -7,8 +7,9 @@ description: Send email through Sendora with @sendora/sdk, read the message log,
 
 `@sendora/sdk` is the official TypeScript client for the Sendora API. It
 has zero dependencies, runs on Node 20.19 or newer and on any runtime with
-`fetch` and WebCrypto, and is ESM only. The README in this package is the
-complete reference; every call, every error code and every event is in it.
+`fetch` and WebCrypto, and is ESM only.
+The README beside this skill is the complete reference: every call,
+every error code and every event is in it.
 
 ## Rules
 
@@ -115,6 +116,6 @@ try {
 
 ## Where to read more
 
-- The README of this package: every method, every error code, retries,
+- The README beside this skill: every method, every error code, retries,
   webhooks and events.
 - The guides and the HTTP reference at https://sendora.se/docs.

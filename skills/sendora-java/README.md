@@ -1354,14 +1354,6 @@ Kotlin calls the SDK as it calls any Java library, and needs no
 annotation library on its classpath. An absent value is an `Optional`,
 so a call never hands Kotlin a `null` it did not expect.
 
-## For coding agents
-
-The sources jar holds this README and `skills/sendora/SKILL.md`, a short
-guide in the agent skill format with the rules above. To give your agent
-the skill, extract it with `jar xf <sources jar> skills/sendora/SKILL.md`,
-or point the agent at this README. Every public type and method carries
-Javadoc with an example, which your IDE shows from the sources jar.
-
 ## Versions
 
 The package follows semantic versioning. A breaking change comes only

@@ -6,9 +6,9 @@ description: Send email through Sendora with the se.sendora:sendora-java package
 # Sendora
 
 `se.sendora:sendora-java` is the Java client for the Sendora API. It runs
-on Java 21 or newer and needs nothing but the JDK. The README in the same
-sources jar as this skill is the complete reference: every call, every
-error code and every event is in it.
+on Java 21 or newer and needs nothing but the JDK.
+The README beside this skill is the complete reference: every call,
+every error code and every event is in it.
 
 ## Rules
 
@@ -161,7 +161,7 @@ try {
 
 ## Where to read more
 
-- The README in the same sources jar: every method, every error code,
+- The README beside this skill: every method, every error code,
   retries, webhooks and events, testing, logging and your own HTTP
   client.
 - The guides and the HTTP reference at https://sendora.se/docs.

@@ -8,10 +8,9 @@ description: Send email through Sendora with the NuGet packages Sendora, Sendora
 Sendora's .NET packages run on .NET 10 and newer. `Sendora` is the client
 for the API. `Sendora.AspNetCore` receives webhooks and sends the mails of
 ASP.NET Core Identity. `Sendora.FluentEmail` is a sender for FluentEmail,
-and `Sendora.Testing` holds a fake client for tests. The README that each
-package holds is the complete reference: every call, every error code and
-every event is in it. NuGet installs it at
-`~/.nuget/packages/sendora/<version>/README.md`.
+and `Sendora.Testing` holds a fake client for tests.
+The README beside this skill is the complete reference: every call,
+every error code and every event is in it.
 
 ## Rules
 
@@ -188,6 +187,6 @@ public sealed class Invoices(SendoraClient sendora)
 
 ## Where to read more
 
-- The README of the packages: every method, every error code, the settings,
+- The README beside this skill: every method, every error code, the settings,
   retries, webhooks and events, testing, and what reaches your monitoring.
 - The guides and the HTTP reference at https://sendora.se/docs.

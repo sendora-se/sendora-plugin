@@ -1161,14 +1161,6 @@ $sendora = new Sendora(
 
 Record the path, never the request's body, which holds the message.
 
-## For coding agents
-
-The package ships `skills/sendora/SKILL.md`, a short guide in the agent
-skill format with the rules above. Point your agent at
-`vendor/sendora/sendora-php/skills/sendora/SKILL.md` or at this README.
-Every public method carries a doc comment, and PHPStan reads the array
-shapes in them.
-
 ## Versions
 
 The package follows semantic versioning. A breaking change comes only in

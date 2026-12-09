@@ -820,13 +820,6 @@ sendora = Sendora(http_client=traced)
 Record the path and not the whole URL: a search's query carries the
 recipient address you filtered on.
 
-## For coding agents
-
-The package ships `sendora/skills/sendora/SKILL.md`, a short guide in the
-agent skill format with the rules above; point your agent at it or at
-this README. Every public class and method carries a docstring with an
-example, and the package is typed for your editor and your type checker.
-
 ## Versions
 
 The package follows semantic versioning. A breaking change comes only in

@@ -1,6 +1,6 @@
 {
   "name": "sendora",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "Build and debug your Sendora email integration with a skill for each SDK and Sendora's MCP server: read the docs, send test mail, follow each message and check your domains' DNS records.",
   "displayName": "Sendora",
   "author": {
