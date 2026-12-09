@@ -1,6 +1,6 @@
 {
   "name": "sendora",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Build and debug your Sendora email integration with a skill for each SDK and Sendora's MCP server: read the docs, send test mail, follow each message and check your domains' DNS records.",
   "author": {
     "name": "Sendora AB",
@@ -14,6 +14,6 @@
     "email",
     "transactional"
   ],
-  "logo": "assets/icon.png",
+  "logo": ".claude-plugin/icon.png",
   "mcpServers": "./.mcp.json"
 }

@@ -1,6 +1,6 @@
 {
   "name": "sendora",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Build and debug your Sendora email integration with a skill for each SDK and Sendora's MCP server: read the docs, send test mail, follow each message and check your domains' DNS records.",
   "displayName": "Sendora",
   "author": {
@@ -9,6 +9,7 @@
     "url": "https://sendorahq.com"
   },
   "homepage": "https://sendora.se/docs/mcp",
+  "repository": "https://github.com/sendora-se/sendora-plugin",
   "license": "MIT",
   "keywords": [
     "sendora",
@@ -16,7 +17,7 @@
     "email",
     "transactional"
   ],
-  "icon": "./assets/icon.png",
+  "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://sendora.se/docs/mcp",
   "supportUrl": "https://sendorahq.com/contact",
   "privacyPolicyUrl": "https://sendorahq.com/privacy",

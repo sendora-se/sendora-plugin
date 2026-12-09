@@ -61,7 +61,7 @@ Both clients take the same arguments, each of them optional:
 | `baseUrl`                         | `SENDORA_BASE_URL`, then `https://api.sendora.se`                    | The API's address: https, or http to a loopback address alone |
 | `timeout`                         | 30                                                                   | The seconds a whole attempt may take over curl                |
 | `maxRetries`                      | 2                                                                    | How often a failed call is repeated; 0 turns retries off      |
-| `httpClient`                      | curl                                                                 | A PSR-18 client of your own                                   |
+| `httpClient`                      | The built-in curl client                                             | A PSR-18 client of your own                                   |
 | `requestFactory`, `streamFactory` | The client itself, when it implements PSR-17                         | The PSR-17 factories that build the client's requests         |
 | `logger`                          | None                                                                 | A PSR-3 logger, which records each retry                      |
 
