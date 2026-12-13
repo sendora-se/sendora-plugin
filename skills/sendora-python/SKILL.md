@@ -17,8 +17,8 @@ every error code and every event is in it.
   `inbound_domains`, `server`, `streams`, `suppressions`,
   `tracking_opt_outs`, `tokens`,
   `webhooks`, everything inside one server. An account key (`ak_…`)
-  drives `SendoraAccount()`: `servers`, `servers.tokens`, `domains` and
-  `tracking_domains`, and it never sends. A key of the wrong kind raises `wrong_token_kind`.
+  drives `SendoraAccount()`: `servers`, `servers.tokens`, `domains`,
+  `tracking_domains` and `erasures`, and it never sends. A key of the wrong kind raises `wrong_token_kind`.
   `AsyncSendora` and `AsyncSendoraAccount` are the same clients for
   asyncio; use them in async code and never call the regular ones there.
 - Every key is a secret. Leave `token` out and the clients read
@@ -44,7 +44,8 @@ every error code and every event is in it.
   are refused on a live one (`test_address_on_live_server`). Where the
   message's tracking is on, `opened@` adds an open and `clicked@` an open
   and a click. A server's mode never changes. For unit tests, pass
-  `http_client=` an `httpx2.Client` over an `httpx2.MockTransport`.
+  `http_client=` an `httpx2.Client` over an `httpx2.MockTransport`, or
+  point `base_url=` at a stub server.
 - Arguments are keyword arguments with snake_case names; ids of a path
   come first and positionally. `from` is `from_`. Do not build request
   bodies by hand or call httpx2 yourself.

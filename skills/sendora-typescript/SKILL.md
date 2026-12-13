@@ -17,7 +17,7 @@ every error code and every event is in it.
   `new Sendora({ token })`: `email`, `broadcasts`, `messages`, `inbound`,
   `inboundDomains`, `server`, `streams`, `suppressions`, `trackingOptOuts`, `tokens`,
   `webhooks`, everything inside one server. An account key (`ak_…`) drives `new SendoraAccount({ token })`:
-  `servers`, `servers.tokens`, `domains` and `trackingDomains`, and it never sends. A key of
+  `servers`, `servers.tokens`, `domains`, `trackingDomains` and `erasures`, and it never sends. A key of
   the wrong kind throws `wrong_token_kind`.
 - Every key is a secret. Read it from the environment on the server and
   never send it to a browser. Either client throws when its key is
@@ -39,7 +39,8 @@ mode: 'test' })`. It accepts, logs and fires webhooks like a live one
   outcomes on a test server and are refused on a live one
   (`test_address_on_live_server`). Where the message's tracking is on,
   `opened@` adds an open and `clicked@` an open and a click. A server's
-  mode never changes.
+  mode never changes. For unit tests, give the client a `fetch` of your
+  own, or point `baseUrl` at a stub server.
 - Every method takes what the route takes and answers what the route
   answers. Do not build request bodies by hand or call `fetch` yourself.
 - Do not add idempotency keys or retry loops of your own. The SDK gives

@@ -20,10 +20,11 @@ both.
 
 Two kinds of key, two clients. `Sendora` takes a server key (`sk_…`) and
 does everything inside one server: sending, broadcasts, the log, received
-mail, streams, suppressions, the not-tracked list, tokens, webhooks and the server's own limits.
-`SendoraAccount` takes an account key (`ak_…`) and manages the account:
-its servers, their keys, its sending and tracking domains. Both keys are secrets:
-keep them on the server and never ship them to a browser.
+mail, streams, suppressions, the not-tracked list, tokens, webhooks and
+the server's own limits. `SendoraAccount` takes an account key (`ak_…`)
+and manages the account: its servers, their keys, its sending and
+tracking domains, and erasures. Both keys are secrets: keep them on the
+server and never ship them to a browser.
 
 ```php
 use Sendora\Attachment;
@@ -295,11 +296,12 @@ recorded.
 | `$sendora->trackingOptOuts->add(address:)`        | `TrackingOptOut`, as it stands if the address was listed |
 | `$sendora->trackingOptOuts->delete(address:)`     | Nothing; `not_found` if the address is not listed        |
 
-An entry's `source` is `manual`, or `recipient` if the recipient asked for it.
-Remove a recipient's own entry only after new consent. An entry's `address` is
-`null` when only a keyed hash of it is left, after an erasure or when the
-recipient asked from mail that had left the log. `delete()` still finds that entry
-by its address, and nothing removes it without the address.
+An entry's `source` is `manual`, or `recipient` if the recipient asked
+for it. Remove a recipient's own entry only after new consent. An entry's
+`address` is `null` when only a keyed hash of it is left, after an
+erasure or when the recipient asked from mail that had left the log.
+`delete()` still finds that entry by its address, and nothing removes it
+without the address.
 
 To let a recipient ask, write `{{ tracking_opt_out_url }}` in the text or the
 HTML of a message on any stream. Each recipient then gets a copy with their own
@@ -539,9 +541,9 @@ final class SendoraConsumer implements ConsumerInterface
 The parser checks the signature as `WebhookVerifier::verify()` does. A
 missing, malformed, wrong or stale signature gets 400, and so does a
 signed body that is no event. A request that is not a POST gets 406.
-Sendora retries any answer but a 2xx. An empty secret throws `InvalidArgumentException`.
-The parser's `tolerance` argument, 300 seconds unless you set it, is how
-old a signature may be.
+Sendora retries any answer but a 2xx. An empty secret throws
+`InvalidArgumentException`. The parser's `tolerance` argument, 300
+seconds unless you set it, is how old a signature may be.
 
 | `event`          | Symfony's event         | `getName()`                        |
 | ---------------- | ----------------------- | ---------------------------------- |
@@ -792,6 +794,10 @@ try {
 | `invalid_signature`               | none   | A webhook's signature is missing, malformed or wrong.                                                |
 | `stale_signature`                 | none   | A webhook's signature is older than the tolerance.                                                   |
 
+Three more codes, `not_for_connections`, `read_only_connection` and
+`test_server_only`, reach only an app connected through Sendora's MCP
+server, each a `PermissionDeniedException`. A key never meets them.
+
 `$error->isRetryable()` is true when waiting and calling again could
 succeed. `ErrorCode` lists every code this release knows. A code newer
 than the release comes through as its string, its class chosen by the
@@ -828,10 +834,10 @@ you to schedule. No other failure is retried, so `daily_cap_reached` and
 A call that creates something is repeated only after a `rate_limited` or
 `sending_disabled` answer. It is never repeated after a lost connection
 or a server error, so nothing is created twice. These calls are
-`streams->create()`, `webhooks->create()`,
-`webhooks->createSecret()`, `webhooks->replay()`,
-`inboundDomains->create()`, `servers->create()`,
-`servers->tokens->create()`, `domains->create()` and `trackingDomains->create()`.
+`streams->create()`, `webhooks->create()`, `webhooks->createSecret()`,
+`webhooks->replay()`, `inboundDomains->create()`, `servers->create()`,
+`servers->tokens->create()`, `domains->create()` and
+`trackingDomains->create()`.
 
 `timeout` is in seconds, 30 by default, and bounds a whole attempt,
 connecting included. `maxRetries: 0` turns retries off. `withOptions()`

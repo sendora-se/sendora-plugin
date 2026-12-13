@@ -15,11 +15,10 @@ every error code and every event is in it.
 - Two kinds of key, two clients. A server key (`sk_…`) drives
   `new Sendora()`: `email`, `broadcasts`, `messages`, `inbound`,
   `inboundDomains`, `server`, `streams`, `suppressions`, `trackingOptOuts`,
-  `tokens` and
-  `webhooks`, everything inside one server. An account key (`ak_…`)
-  drives `new SendoraAccount()`: `servers`, `servers->tokens`, `domains`,
-  `trackingDomains` and `erasures`, and it never sends. A key of the wrong kind throws
-  `wrong_token_kind`.
+  `tokens` and `webhooks`, everything inside one server. An account key
+  (`ak_…`) drives `new SendoraAccount()`: `servers`, `servers->tokens`,
+  `domains`, `trackingDomains` and `erasures`, and it never sends. A key
+  of the wrong kind throws `wrong_token_kind`.
 - Every key is a secret. Leave `token` out and the clients read
   `SENDORA_API_TOKEN` and `SENDORA_ACCOUNT_TOKEN` from `$_SERVER`,
   `$_ENV` or `getenv()`. Never hard-code a key or send it to a browser.
@@ -81,7 +80,8 @@ every error code and every event is in it.
   Deliveries arrive at least once, so key handling on `$event->id`.
 - `trackingOptOuts` is the server's list of addresses that are never
   tracked. Remove an entry whose `source` is `recipient` only after new
-  consent. An erased entry has a `null` `address`, and only its address removes it.
+  consent. An erased entry has a `null` `address`, and only its address
+  removes it.
 - Addresses on the suppression list are refused with
   `recipient_suppressed`. Lift a hard bounce with
   `suppressions->delete(address: ...)`. A spam complaint or an

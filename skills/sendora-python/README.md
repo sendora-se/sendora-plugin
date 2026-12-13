@@ -13,7 +13,8 @@ Two kinds of key, two clients. `Sendora` takes a server key (`sk_…`) and
 does everything inside one server: sending, broadcasts, the log, received
 mail, streams, suppressions, the not-tracked list, tokens, webhooks and the server's own limits.
 `SendoraAccount` takes an account key (`ak_…`) and manages the account:
-its servers, their keys, its sending and tracking domains. `AsyncSendora` and
+its servers, their keys, its sending and tracking domains, and erasures of
+a person's data. `AsyncSendora` and
 `AsyncSendoraAccount` are the same clients for asyncio. Both keys are
 secrets: keep them on the server and never ship them to a browser.
 
@@ -48,6 +49,11 @@ at startup; `Sendora("sk_…")` takes the key directly and
 process and share it: it is safe across threads and reuses its
 connections. `with Sendora() as sendora:` closes them at the end, as
 `sendora.close()` does.
+
+`base_url=` points a client at another address of the API, such as a stub
+server in your tests. Without it, a client reads `SENDORA_BASE_URL`, and
+then takes `https://api.sendora.se`. Any other than an http or https
+address with a host raises `ValueError`.
 
 `from_` must be on a verified sending domain; it ends in an underscore
 because `from` is a Python keyword. `to`, `cc` and `bcc` take plain
@@ -604,6 +610,10 @@ except SendoraError as error:
 | `unexpected_response`             | any    | An answer without a JSON error body, such as from a proxy.                                            |
 | `invalid_signature`               | none   | A webhook's signature is missing, malformed or wrong.                                                 |
 | `stale_signature`                 | none   | A webhook's signature is older than the tolerance.                                                    |
+
+Three more codes, `not_for_connections`, `read_only_connection` and
+`test_server_only`, reach only an app connected through Sendora's MCP
+server, each a `PermissionDeniedError`. A key never meets them.
 
 `error.retryable` is true when waiting and calling again could succeed.
 Neither the key nor a request's subject, text, HTML or attachments is ever

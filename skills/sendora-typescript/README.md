@@ -14,7 +14,7 @@ does everything inside one server: sending, broadcasts, the log,
 received mail, streams, suppressions, the not-tracked list, tokens, webhooks and the server's
 own limits. `SendoraAccount` takes an account key
 (`ak_…`) and manages the account: its servers, their keys, its sending and tracking
-domains. Both keys are secrets: keep them on the server and never ship
+domains, and erasures of a person's data. Both keys are secrets: keep them on the server and never ship
 them to a browser. Either client throws at construction when its key is
 missing, so build it at startup.
 
@@ -41,6 +41,15 @@ server the message goes on; without it the default transactional stream. Attachm
 so a Node `Buffer` too) or a base64 string. Every method takes what the
 route takes and answers what the route answers; every call accepts an
 `options.signal` to cancel it.
+
+Both clients take these options beside `token`, each of them optional:
+
+| Option       | Default                  | What it sets                                                  |
+| ------------ | ------------------------ | ------------------------------------------------------------- |
+| `baseUrl`    | `https://api.sendora.se` | The API's address, such as a stub server's in your tests      |
+| `timeoutMs`  | 30000                    | How long one attempt may take, in milliseconds                |
+| `maxRetries` | 2                        | How many times a failed call is repeated; 0 turns retries off |
+| `fetch`      | The global `fetch`       | A fetch of your own, such as one through a proxy              |
 
 ## Sending
 
@@ -601,6 +610,10 @@ try {
 | `invalid_signature`               | none   | A webhook's signature is missing, malformed or wrong.                                                 |
 | `stale_signature`                 | none   | A webhook's signature is older than the tolerance.                                                    |
 
+Three more codes, `not_for_connections`, `read_only_connection` and
+`test_server_only`, reach only an app connected through Sendora's MCP
+server, each with the status 403. A key never meets them.
+
 `error.retryable` is true when waiting and calling again could succeed.
 Neither the key nor a request body is ever part of an error.
 
@@ -616,8 +629,7 @@ schedule. A request that creates something (`streams.create`,
 `servers.tokens.create`, `domains.create`, `trackingDomains.create`) is repeated
 only after a `rate_limited` or `sending_disabled` answer, never after a
 lost connection or a server error, so nothing is created twice. Nothing
-else is retried. `new Sendora({ maxRetries: 0 })` turns retries off;
-`timeoutMs` sets the limit per attempt.
+else is retried.
 
 ## Docs
 

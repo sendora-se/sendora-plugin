@@ -26,7 +26,7 @@ repositories {
 }
 
 dependencies {
-    implementation("se.sendora:sendora-java:1.3.3")
+    implementation("se.sendora:sendora-java:1.3.4")
 }
 ```
 
@@ -47,7 +47,7 @@ With Maven 3.9 or newer, in `pom.xml`:
   <dependency>
     <groupId>se.sendora</groupId>
     <artifactId>sendora-java</artifactId>
-    <version>1.3.3</version>
+    <version>1.3.4</version>
   </dependency>
 </dependencies>
 ```
