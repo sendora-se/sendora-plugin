@@ -70,9 +70,11 @@ every error code and every event is in it.
   bodies by hand or call `HttpClient` yourself.
 - Do not add idempotency keys, retry loops or a resilience handler of your
   own. The SDK gives every send a key and repeats a call only when
-  repeating is safe. Pass a key after the request only when a retry may
-  come from another process, such as a queued job. Build it from an id,
-  such as `$"receipt-{order.Id}"`.
+  repeating is safe, within five seconds of waiting. A call that then
+  throws with `IsRetryable` may be tried again later, such as from a queued
+  job. Pass a key after the request only when a retry may come from
+  another process like that. Build it from an id, such as
+  `$"receipt-{order.Id}"`.
 - Every call is async. Await it, and never block on it with `.Result` or
   `.Wait()`.
 - Every failed call throws a `SendoraException`. Catch its subclass, or
@@ -99,9 +101,10 @@ every error code and every event is in it.
   such as `OnBouncedAsync()`. The secret is `Sendora:WebhookSecret`.
   Anywhere else, call `Verify()` of a `WebhookVerifier` with the raw body
   and the `Sendora-Signature` header before you parse anything, and handle
-  `UnknownEvent`, an event newer than the release. Answer within 10 seconds
-  and do slow work afterwards. Deliveries arrive at least once and not always
-  in order, so key handling on `Id`, and compare `OccurredAt`.
+  `UnknownEvent`, an event that the release cannot read. Answer within 10
+  seconds and do slow work afterwards. Deliveries arrive at least once and
+  not always in order, so key handling on `Id`, and compare `OccurredAt`, or
+  an `inbound` event's `ReceivedAt`.
 - Send the mails of ASP.NET Core Identity with
   `AddSendoraIdentityEmailSender<TUser>(options => options.From = ...)`,
   never with a sender of your own that awaits the API. Such a sender shows
@@ -115,12 +118,12 @@ every error code and every event is in it.
   `IFluentEmail` is one mail and keeps its recipients, so take a new one
   from `IFluentEmailFactory` for each mail. A send that fails gives an
   unsuccessful response rather than an exception, so check
-  `response.Successful`. Two tags, or a header that Sendora writes itself,
-  throw.
+  `response.Successful`. A header that Sendora writes itself throws, and so
+  do two different tags, unless a header such as `X-Sendora-Tag` sets one.
 - `TrackingOptOuts` is the server's list of addresses that are never
   tracked. Remove an entry whose `Source` is `Recipient` only after new
-  consent. An erased entry's `Address` is `null`, and only its address
-  removes it.
+  consent. An entry's `Address` is `null` when only a hash of it is left,
+  and only its address removes it.
 - Addresses on the suppression list are refused with
   `recipient_suppressed`. Lift a hard bounce with
   `Suppressions.DeleteAsync(...)`. A spam complaint or an unsubscribe cannot

@@ -119,7 +119,7 @@ The options are these:
 | `ApiToken`, or `AccountToken` on the account's | None                     | The key                                                                                               |
 | `BaseUrl`                                      | `https://api.sendora.se` | The API's address: https, or http to a loopback address alone                                         |
 | `Timeout`                                      | 30 seconds               | How long one attempt may take, its connection and answer included; at most 2,147,483,647 ms           |
-| `MaxRetries`                                   | 2                        | How many times a failed call is repeated; 0 turns retries off                                         |
+| `MaxRetries`                                   | 2                        | At most how many times a failed call is repeated; 0 turns retries off                                 |
 | `ConfigureHandler`                             | None                     | Changes the client's own `SocketsHttpHandler`, such as for a proxy                                    |
 | `AllowTestKey`                                 | `false`                  | On `SendoraClientOptions` alone: lets an app that does not run as `Development` start with a test key |
 
@@ -222,7 +222,7 @@ An empty value counts as unset.
 | `Sendora:AccountToken`      | An account key, for `AddSendoraAccount()`                                       |
 | `Sendora:BaseUrl`           | The API's address                                                               |
 | `Sendora:Timeout`           | The timeout of one attempt in hours, minutes and seconds, such as `00:00:30`    |
-| `Sendora:MaxRetries`        | How many times a failed call is repeated                                        |
+| `Sendora:MaxRetries`        | At most how many times a failed call is repeated                                |
 | `Sendora:AllowTestKey`      | `true` lets an app that does not run as `Development` start with a test key     |
 | `Sendora:WebhookSecret`     | The signing secret of the webhook endpoint, as "Receiving in ASP.NET Core" says |
 
@@ -276,8 +276,8 @@ A test server delivers nothing. So an app that sends a password reset
 under a test server's key would fail its users without an error anywhere.
 When the host's environment is anything but `Development`, a key that
 starts `sk_test_` therefore stops the app as it starts. The environment is
-`Production` unless `DOTNET_ENVIRONMENT` or `ASPNETCORE_ENVIRONMENT` says
-otherwise.
+`Production` unless `DOTNET_ENVIRONMENT` says otherwise, or in a web app
+`ASPNETCORE_ENVIRONMENT`.
 
 For a copy of the app that should deliver nothing, set
 `Sendora:AllowTestKey` to `true`. In `Development`, a live key starts the
@@ -379,9 +379,9 @@ such as a queued job.
 The API remembers an accepted send's key for 24 hours. The same key with
 the same body returns that send's answer again, and with a different body
 fails with `idempotency_key_mismatch`. A key is 1 to 255 printable ASCII
-characters, and any other character throws `ArgumentException` before
-anything is sent. When a send fails, the exception's `GetIdempotencyKey()`
-returns the key that it went under.
+characters. Any other character throws `ArgumentException` before anything
+is sent, and the API refuses a key of another length. When a send fails,
+the exception's `GetIdempotencyKey()` returns the key that it went under.
 
 A message's `TrackOpens` and `TrackLinks` switch tracking on or off for
 that message, whatever its stream's switches say. Left unset, the stream
@@ -391,7 +391,8 @@ not opened tracking to the account, it fails with `tracking_unavailable`.
 
 A batch never throws for one refused message. Each result is an
 `AcceptedBatchItem` with the `MessageId`, or a `RefusedBatchItem` with the
-`Code` and what a single send's exception would hold. Both have `Index`,
+`Code`, the `Message` and the refusal's fields. Its `RetryAfter` is a number
+of seconds, where an exception's is a `TimeSpan`. Both have `Index`,
 the message's place in the list, counted from 0. A retried batch returns
 the messages sent before as accepted, with `Replayed` set.
 
@@ -512,7 +513,7 @@ switches, which an administrator moves in the dashboard. A stream is a
 `UpdateStreamRequest` sets `Name`, and an inbound stream's
 `ContentRetentionDays`, from 1 to 30. `ResetContentRetentionDays` puts the
 days back to the default of 30. Leaving both unset leaves the days as they
-are.
+are, and setting both throws `ArgumentException` before anything is sent.
 
 ```csharp
 using Sendora;
@@ -558,7 +559,8 @@ names and an entry lacks fails with `substitution_missing`. A broadcast's
 | `sendora.Broadcasts.CancelAsync(broadcastId)` | The cancelled `Broadcast`; what had not left counts as failed                                    |
 
 `SendBroadcastRequest` has `Messages`, and the properties of an `Email`
-other than its recipients. A `BroadcastMessageEntry` has `To`, `Cc` and
+other than its recipients. Its `StreamId` is required, and names a
+broadcast stream. A `BroadcastMessageEntry` has `To`, `Cc` and
 `Bcc`, and `Substitutions`, `Headers` and `Metadata` of its own. `Released`
 counts the messages handed to the mail server so far. `Failed` counts those
 that could not be, the ones that a cancel held back included.
@@ -703,10 +705,11 @@ once your receiver has switched.
 | `sendora.Webhooks.DeleteSecretAsync(webhookId, secretId)`   | Nothing; the last live secret is refused                                                        |
 
 `CreateWebhookRequest` sets `Url`, the `Events` it takes, each a
-`WebhookEventName`, and a `StreamId` to hear only one stream. Without
-`Events`, a webhook takes every event but `opened` and `clicked`, of which
-one recipient can make many. Its `InboundContent` is `Full`, the default,
-or `Reference`, which leaves a received message's content out of the
+`WebhookEventName`, and a `StreamId` to hear only one stream's message
+events. Events about the caps arrive either way. Without `Events`, a
+webhook takes every event but `opened` and `clicked`, of which one
+recipient can make many. Its `InboundContent` is `Full`, the default, or
+`Reference`, which leaves a received message's content out of the
 `inbound` event.
 
 Events about a message are `delivered`, `bounced`, `deferred`,
@@ -838,9 +841,10 @@ Each class derives from `WebhookEvent`, which has `Id`, `Attempt` and
 `Event`. The first eight also derive from `MessageEvent`, which holds what
 they share.
 
-A signed event that this release cannot read, one newer than it, is an
-`UnknownEvent` with its payload in `Json`, rather than an error. So your
-endpoint still answers it with 204. Upgrade to read it as its class.
+A signed event that this release cannot read is an `UnknownEvent` with its
+payload in `Json`, rather than an error. So your endpoint still answers it
+with 204. Such an event is newer than the release, or a known one whose
+body has changed. Upgrade to read it as its class.
 
 ### Receiving elsewhere
 
@@ -876,7 +880,7 @@ public sealed class SendoraReceiver(WebhookVerifier verifier)
                 Console.WriteLine($"{inbound.InboundMessageId} arrived with its content");
                 break;
             case UnknownEvent unknown:
-                Console.WriteLine($"An event newer than this release: {unknown.Event}");
+                Console.WriteLine($"An event that this release cannot read: {unknown.Event}");
                 break;
             default:
                 break; // every other event
@@ -899,9 +903,10 @@ public sealed class SendoraReceiver(WebhookVerifier verifier)
 - A signed body that is not an event throws `unexpected_response`.
 
 The signature is `Sendora-Signature: t=<unix seconds>,v1=<hex>[,v1=<hex>]`,
-one `v1` per live secret of the webhook. Each is an HMAC-SHA256 with that
-secret over `<t>.<raw body>`, compared in constant time, and the one your
-secret produces is enough. To roll a secret, create the new one with
+one `v1` per live secret of the webhook. Each is an HMAC-SHA256 of
+`<t>.<raw body>`, whose key is the whole secret, `whsec_` included. The
+verifier compares them in constant time, and the one that your secret
+produces is enough. To roll a secret, create the new one with
 `Webhooks.CreateSecretAsync()`, and move your receiver to it while both
 sign every delivery. Then delete the old one.
 
@@ -934,8 +939,11 @@ the field (CS0649).
 
 - Without `From`, the app stops as it starts. `StreamId` and `Tag` are
   optional.
-- The mails are in Swedish under a Swedish UI culture, and in English under
-  any other. They name neither your app nor Sendora.
+- The mails are in Swedish when the request's UI culture is Swedish, and in
+  English otherwise. They name neither your app nor Sendora. For them to
+  follow the browser's language, call `app.UseRequestLocalization("en", "sv")`.
+- Identity's older `IEmailSender` goes through the same queue. A mail sent
+  through it has the subject and the HTML that it was given.
 - No open or link in them is tracked.
 - A mail waits in a queue in memory, which holds up to 1,000. So Identity's
   answer shows neither the time that the API takes nor its refusal, either
@@ -1044,14 +1052,18 @@ dotnet add package Sendora.FluentEmail
   throws.
 - FluentEmail has no field for some of what a message can have. So headers
   set it, as over SMTP, and reach no recipient. They are
-  `X-Sendora-Stream`, `X-Sendora-Metadata-<key>`, `X-Sendora-Track-Opens`
-  and `X-Sendora-Track-Links`. The last two are `true` or `false`, and any
-  other value throws `ArgumentException`.
+  `X-Sendora-Stream`, `X-Sendora-Tag`, `X-Sendora-Metadata-<key>`,
+  `X-Sendora-Track-Opens` and `X-Sendora-Track-Links`. The last two are
+  `true` or `false`, and any other value throws `ArgumentException`.
+  `X-Tag` and `X-Metadata-<key>` work too, and Sendora's own headers win
+  over them.
 - `X-Sendora-Idempotency-Key` sets the send's idempotency key. A send that
   failed may still have reached the API, as after a timeout. So if your app
   may send a mail again, give it this header, with the same value each time.
-- A mail has one tag. Two different ones throw `ArgumentException`, and so
-  does a header that Sendora writes itself, such as `DKIM-Signature`.
+- A mail has one tag. A tag header wins over FluentEmail's own tags, and
+  without one, two different tags throw `ArgumentException`.
+- A header that Sendora writes itself, such as `DKIM-Signature`, throws
+  `ArgumentException`.
 - The priority is not sent, since the API has none.
 - `Send()`, which FluentEmail's interface requires, blocks until the API
   answers. Call `SendAsync()`.
@@ -1123,9 +1135,12 @@ Console.WriteLine($"{domain.Dkim.Type} {domain.Dkim.Host} {domain.Dkim.Value}");
 ```
 
 A tracking domain is the host that tracked links and the open pixel use: a
-subdomain of a verified sending domain, with one CNAME record to add. CAA
-records above it must let Let's Encrypt issue its certificate. A host whose
-records are not right within 7 days is removed.
+subdomain of a verified sending domain, with one CNAME record to add. If a
+proxy sits in front of your DNS, as Cloudflare's does, switch it off for
+this record. CAA records above it must let Let's Encrypt issue its
+certificate. A host whose records are not right within 7 days is removed.
+After a delete, links in sent mail work for as long as the CNAME record
+points at Sendora, so keep the record while those links matter.
 
 | Call                                                    | Returns                                                               |
 | ------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -1186,14 +1201,17 @@ happened, and its `Code` says why.
 | `SendoraWebhookVerificationException` | `WebhookVerifier`: `invalid_signature`, `stale_signature` or `unexpected_response`   |
 
 `SendoraTimeoutException` derives from `SendoraConnectionException`.
-`StatusCode` is `null` when no answer came. `Message` is the API's message.
+`StatusCode` is `null` when no answer came, and on
+`SendoraResponseValidationException` and
+`SendoraWebhookVerificationException`. `Message` is the API's message.
 Where that would name a key of your own, such as a metadata entry's, the SDK
 writes its own message, with `<key>` in the key's place.
 
 These properties read the fields of the API's error. Each is `null` where
 the error has none:
 
-- `RetryAfter`, a `TimeSpan`;
+- `RetryAfter`, a `TimeSpan`, from the error or else its `Retry-After`
+  header;
 - `Scope`, whose limit it is, `Limit`, `Cap` and `Used`;
 - `ResetsAt`, a `DateTimeOffset`;
 - `Max`, the most that there may be;
@@ -1277,7 +1295,7 @@ catch (SendoraException error) when (error.Code == SendoraErrorCode.RecipientSup
 | `server_in_flight`                | 409    | Messages of the server are still being delivered; delete it later.                                                           |
 | `request_too_large`               | 413    | The body exceeds 10 MB, or 64 MB for a broadcast. Also the plain-text 413 of the API's proxy.                                |
 | `from_domain_not_verified`        | 422    | The From domain is not a verified sending domain.                                                                            |
-| `stream_not_found`                | 422    | `StreamId` names no stream of this server.                                                                                   |
+| `stream_not_found`                | 422    | The request's `StreamId` names no stream of this server.                                                                     |
 | `stream_archived`                 | 422    | The stream is archived and takes no new messages.                                                                            |
 | `stream_paused`                   | 422    | Sendora paused the stream after complaints; support resumes it.                                                              |
 | `stream_not_sendable`             | 422    | An inbound stream receives mail; it takes no messages and has no list.                                                       |
@@ -1363,11 +1381,12 @@ back.
 
 Lost connections, timeouts, `rate_limited`, `sending_disabled` and server
 errors are retried with jittered backoff, twice by default. That includes
-the plain-text 429 of the proxy in front of the API. A retry honours
-`RetryAfter`, the time the API asks for, when it fits within five seconds
-of waiting in all. A call that is asked to wait longer throws at once, for
-you to schedule. No other failure is retried, so `daily_cap_reached` and
-`monthly_cap_reached` are thrown at once, with `ResetsAt`.
+the plain-text 429 of the proxy in front of the API. A retry waits
+`RetryAfter`, the time the API asks for, or else its backoff. All of a
+call's waits stay within five seconds, and a call that would wait longer
+throws at once, for you to schedule. No other failure is retried, so
+`daily_cap_reached` and `monthly_cap_reached` are thrown at once, with
+`ResetsAt`.
 
 Nine calls create something or post an event again, so a repeat could do it
 twice. They are repeated only after a `rate_limited` or `sending_disabled`
@@ -1377,7 +1396,9 @@ after a lost connection, a timeout or a server error. They are
 `Webhooks.CreateSecretAsync()`, `Webhooks.ReplayAsync()`,
 `InboundDomains.CreateAsync()`, `Servers.CreateAsync()`,
 `Servers.Tokens.CreateAsync()`, `Domains.CreateAsync()` and
-`TrackingDomains.CreateAsync()`.
+`TrackingDomains.CreateAsync()`. Every other call is repeated after those
+failures too. So a delete whose answer was lost can throw `not_found`, and a
+cancel `broadcast_not_open`, although it took effect.
 
 `Timeout` bounds a whole attempt, connecting and reading the answer
 included, 30 seconds by default. `MaxRetries` of 0 turns retries off.
@@ -1443,6 +1464,9 @@ its retries.
   trace header reaches the API.
 - Add no handler that retries, since it would repeat calls under the SDK's
   own retries.
+- Your client's own `Timeout`, 100 seconds by default, still ends a call,
+  as `timeout`. Set it above the SDK's `Timeout`, or to
+  `Timeout.InfiniteTimeSpan`.
 - The SDK never disposes your client.
 
 ## Testing your code
@@ -1483,6 +1507,8 @@ public sealed class ReceiptsTest
   fake a resource of its own with `Use()`.
 - The fake checks a send's arguments as the client does. What only the API
   refuses, such as an unverified domain, it accepts.
+- A send repeated under its idempotency key is recorded again, with a new
+  id, where the API would answer with the first.
 
 `AddSendoraFake()` puts a fake in place of each client that the app under
 test registered. The app then starts without a key:
@@ -1563,9 +1589,9 @@ suppression list, the log and the webhooks. But it delivers nothing, and it
 has no inbound stream. Its keys start `sk_test_`, and
 `SendoraKeys.IsTestKey()` tells them apart. An app with a host refuses one
 outside `Development` by itself, as "The environment guard" says. Any other
-program checks at startup, and counts every environment but `Development`
-and `Staging` as production. Like .NET's host, it takes an unset
-`DOTNET_ENVIRONMENT` as `Production`:
+program makes the check itself, at startup. This one counts every
+environment but `Development` and `Staging` as production. Like .NET's
+host, it takes an unset `DOTNET_ENVIRONMENT` as `Production`:
 
 ```csharp
 using Sendora;
@@ -1666,7 +1692,7 @@ They record them in these places:
 | `http.response.status_code`                  | The last attempt's status, once the API answered it              |
 | `http.request.resend_count`                  | How many retries went out, once there was one                    |
 | `error.type`                                 | The code of a call that failed                                   |
-| `sendora.message.id`, `sendora.broadcast.id` | The id that a send returned                                      |
+| `sendora.message.id`, `sendora.broadcast.id` | The id that a single send or a broadcast returned                |
 
 - OpenTelemetry listens through `AddSource("Sendora")` and
   `AddMeter("Sendora")`. No span is made and nothing is measured until
