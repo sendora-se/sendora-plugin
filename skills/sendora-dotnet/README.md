@@ -321,7 +321,7 @@ An `Email` has these properties:
 
 | Property                   | What it holds                                                              |
 | -------------------------- | -------------------------------------------------------------------------- |
-| `From`                     | The sender, on a verified sending domain                                   |
+| `From`                     | The sender, on a verified sending domain that the server may send from     |
 | `To`, `Cc`, `Bcc`          | The recipients, at most 50 in all                                          |
 | `Subject`, `Text`, `Html`  | The content, with at least one of `Text` and `Html`, which the API checks  |
 | `Headers`                  | Headers of your own, such as `Reply-To`                                    |
@@ -658,8 +658,12 @@ server. It lists every limit that a send on it must keep to. A limit's
 `Scope` says whose it is: the `Account`'s, the `Server`'s, or `Test` for
 what the account's test servers share. Each limit counts its `Period`, a
 `Minute`, a `Day` or a `Month`, and says what that period has used. An
-account can have a daily cap beside its monthly cap. The answer also lists
-the account's sending domains that a From address may use.
+account can have a daily cap beside its monthly cap.
+
+`SendingDomains` lists the domains that a From address may use: every
+verified sending domain of the account. If the server is locked to chosen
+domains, it lists the verified ones of those alone. On a test server,
+`simulator.sendora.se` comes last.
 
 `InboundCap` is the account's monthly cap on received mail, apart from the
 limits on sending, with its `Limit`, `Used` and `ResetsAt`. Past it, mail
@@ -1099,6 +1103,7 @@ rotate a key, create the new one, switch to it, and revoke the old one.
 | `account.Servers.ListAsync()`                           | `ServerList` with `Servers`, oldest first                                            |
 | `account.Servers.GetAsync(serverId)`                    | One `Server`                                                                         |
 | `account.Servers.UpdateAsync(serverId, name)`           | The renamed server                                                                   |
+| `account.Servers.UpdateAsync(serverId, request)`        | The server after the change; if one part is refused, nothing changes                 |
 | `account.Servers.DeleteAsync(serverId)`                 | Nothing; `server_in_flight` while its messages are still being delivered             |
 | `account.Servers.Tokens.CreateAsync(serverId, name)`    | `CreatedToken` with its `Token` value, once; an eleventh live key is `token_limit`   |
 | `account.Servers.Tokens.ListAsync(serverId)`            | `TokenList` with `Tokens`, revoked ones included                                     |
@@ -1111,12 +1116,15 @@ property `Token`, which `Json` and `ToJson()` hold too. A webhook's secret is
 kept the same way.
 
 `CreateServerRequest` sets `Name`, and `Mode`, `Live` by default or `Test`.
+`UpdateServerRequest` sets `Name`. Both can also lock the server to chosen
+domains, as below.
 
-Sending domains belong to the account, and every server sends from them. A
-domain sends once both DNS records are seen. A lookup that fails at the
-resolver (`DnsError`) changes nothing. A verified domain whose record goes
-missing keeps sending for 24 hours while the account's administrators are
-told, and `FailingSince` says when that began.
+Sending domains belong to the account. Every server sends from them, unless
+it is locked to some of them. A domain sends once both DNS records are
+seen. A lookup that fails at the resolver (`DnsError`) changes nothing. A
+verified domain whose record goes missing keeps sending for 24 hours while
+the account's administrators are told, and `FailingSince` says when that
+began.
 
 | Call                                    | Returns                                                                            |
 | --------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -1133,6 +1141,31 @@ SendingDomain domain = await account.Domains.CreateAsync("example.se");
 Console.WriteLine($"{domain.ReturnPath.Type} {domain.ReturnPath.Host} {domain.ReturnPath.Value}");
 Console.WriteLine($"{domain.Dkim.Type} {domain.Dkim.Host} {domain.Dkim.Value}");
 ```
+
+If you send for several customers, lock each customer's server to that
+customer's domains. A key that leaks from one customer's site then cannot
+send as another.
+
+```csharp
+using Sendora;
+
+await account.Servers.UpdateAsync(serverId, new UpdateServerRequest
+{
+    SendsFrom = SendsFrom.ChosenDomains,
+    ChosenDomains = ["example.se"],
+});
+```
+
+`ChosenDomains` takes 1 to 100 of the account's sending domains, verified
+or not, and replaces the ones the server had. `CreateServerRequest` sets
+both properties too, so a server can be locked from its first key.
+`SendsFrom.AllDomains` opens it again. An administrator can do the same in
+the dashboard. Every server in an answer has both `SendsFrom` and
+`ChosenDomains`.
+
+A domain that is removed from the account leaves every lock. A locked
+server that has none left sends nothing until you choose another or open
+it.
 
 A tracking domain is the host that tracked links and the open pixel use: a
 subdomain of a verified sending domain, with one CNAME record to add. If a
@@ -1291,9 +1324,11 @@ catch (SendoraException error) when (error.Code == SendoraErrorCode.RecipientSup
 | `token_limit`                     | 409    | The server already holds ten live keys; `Max` says how many.                                                                 |
 | `server_exists`                   | 409    | The account already has a server with that name.                                                                             |
 | `server_limit`                    | 409    | The account has as many servers as it may; `Max` says how many.                                                              |
-| `server_reserved`                 | 409    | The server sends Sendora's own sign-in mail and cannot be renamed or removed.                                                |
+| `server_reserved`                 | 409    | The server sends Sendora's own mail and cannot be renamed, locked to domains or removed.                                     |
 | `server_in_flight`                | 409    | Messages of the server are still being delivered; delete it later.                                                           |
 | `request_too_large`               | 413    | The body exceeds 10 MB, or 64 MB for a broadcast. Also the plain-text 413 of the API's proxy.                                |
+| `domain_not_found`                | 422    | A name in `ChosenDomains` is no sending domain of the account; the message names it.                                         |
+| `from_domain_not_allowed`         | 422    | The server is locked to chosen domains, and the From domain is not one of them.                                              |
 | `from_domain_not_verified`        | 422    | The From domain is not a verified sending domain.                                                                            |
 | `stream_not_found`                | 422    | The request's `StreamId` names no stream of this server.                                                                     |
 | `stream_archived`                 | 422    | The stream is archived and takes no new messages.                                                                            |

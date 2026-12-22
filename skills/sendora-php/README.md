@@ -66,9 +66,11 @@ Both clients take the same arguments, each of them optional:
 | `requestFactory`, `streamFactory` | The client itself, when it implements PSR-17                         | The PSR-17 factories that build the client's requests         |
 | `logger`                          | None                                                                 | A PSR-3 logger, which records each retry                      |
 
-`from` must be on a verified sending domain. `to`, `cc` and `bcc` take
-plain addresses or `['email' => …, 'name' => …]` arrays, at most 50 in
-all, and at least one of `text` and `html` is required. `streamId` names
+`from` must be on a verified sending domain that the server may send from.
+A test server may also send from any address at `simulator.sendora.se`.
+`to`, `cc` and `bcc` take plain addresses or
+`['email' => …, 'name' => …]` arrays, at most 50 in all, and at least one
+of `text` and `html` is required. `streamId` names
 the stream the message goes on; without it the default transactional
 stream. An attachment is `Attachment::fromFile()` or
 `Attachment::fromBytes()`, or an array whose `content` is already base64.
@@ -333,8 +335,12 @@ revoke its owner's.
 The key's own server: its name and id, and whether it is live or a test
 server. It lists every limit a send on it is held to. Each limit counts
 its `period`, a `minute`, a `day` or a `month`, and says what that period
-has used. An account can have a daily cap beside its monthly cap. It also
-lists the account's sending domains a From address may use.
+has used. An account can have a daily cap beside its monthly cap.
+
+`sendingDomains` lists the domains that a From address may use: every
+verified sending domain of the account. If the server is locked to chosen
+domains, it lists the verified ones of those alone. On a test server,
+`simulator.sendora.se` comes last.
 
 `inboundCap` is the account's monthly cap on received mail, apart from
 the limits on sending, with its `limit`, `used` and `resetsAt`. Past it,
@@ -597,17 +603,17 @@ live keys, so each system can have its own, and never falls below one.
 To rotate a key, create the new one, switch to it, and revoke the old
 one.
 
-| Call                                                     | Returns                                                                              |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `$account->servers->create(name:, mode:)`                | `CreatedServer` with its first key as `token`, once; a taken name is `server_exists` |
-| `$account->servers->list()`                              | `ServerList` with `servers`, oldest first                                            |
-| `$account->servers->get($serverId)`                      | One server                                                                           |
-| `$account->servers->update($serverId, name:)`            | The renamed server                                                                   |
-| `$account->servers->delete($serverId)`                   | Nothing; `server_in_flight` while its messages are still being delivered             |
-| `$account->servers->tokens->create($serverId, name:)`    | `CreatedToken` with its `token` value, once; an eleventh live key is `token_limit`   |
-| `$account->servers->tokens->list($serverId)`             | `TokenList` with `tokens`, revoked ones included                                     |
-| `$account->servers->tokens->get($serverId, $tokenId)`    | One key, without its value                                                           |
-| `$account->servers->tokens->revoke($serverId, $tokenId)` | Nothing; the last live key is refused (`last_token`)                                 |
+| Call                                                                      | Returns                                                                              |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `$account->servers->create(name:, mode:, sendsFrom:, chosenDomains:)`     | `CreatedServer` with its first key as `token`, once; a taken name is `server_exists` |
+| `$account->servers->list()`                                               | `ServerList` with `servers`, oldest first                                            |
+| `$account->servers->get($serverId)`                                       | One server                                                                           |
+| `$account->servers->update($serverId, name:, sendsFrom:, chosenDomains:)` | The server after the change; if one part is refused, nothing changes                 |
+| `$account->servers->delete($serverId)`                                    | Nothing; `server_in_flight` while its messages are still being delivered             |
+| `$account->servers->tokens->create($serverId, name:)`                     | `CreatedToken` with its `token` value, once; an eleventh live key is `token_limit`   |
+| `$account->servers->tokens->list($serverId)`                              | `TokenList` with `tokens`, revoked ones included                                     |
+| `$account->servers->tokens->get($serverId, $tokenId)`                     | One key, without its value                                                           |
+| `$account->servers->tokens->revoke($serverId, $tokenId)`                  | Nothing; the last live key is refused (`last_token`)                                 |
 
 A key's value is kept out of `var_dump()`, `print_r()` and `json_encode()`
 of the answer, so a logged answer does not show it. Read it from
@@ -615,11 +621,12 @@ of the answer, so a logged answer does not show it. Read it from
 Laravel's `dd()` uses, still show it. A webhook's secret is kept the same
 way.
 
-Sending domains belong to the account, and every server sends from them.
-A domain sends once both DNS records are seen. A lookup that fails at the
-resolver (`dns_error`) changes nothing. A verified domain whose record
-goes missing keeps sending for 24 hours while the account's
-administrators are told, and `failingSince` says when that began.
+Sending domains belong to the account. Every server sends from them, unless
+it is locked to some of them. A domain sends once both DNS records are
+seen. A lookup that fails at the resolver (`dns_error`) changes nothing. A
+verified domain whose record goes missing keeps sending for 24 hours while
+the account's administrators are told, and `failingSince` says when that
+began.
 
 | Call                                   | Returns                                                                      |
 | -------------------------------------- | ---------------------------------------------------------------------------- |
@@ -634,6 +641,29 @@ $domain = $account->domains->create(domain: 'example.se');
 echo $domain->returnPath->type, ' ', $domain->returnPath->host, ' ', $domain->returnPath->value, "\n";
 echo $domain->dkim->type, ' ', $domain->dkim->host, ' ', $domain->dkim->value, "\n";
 ```
+
+If you send for several customers, lock each customer's server to that
+customer's domains. A key that leaks from one customer's site then cannot
+send as another.
+
+```php
+$account->servers->update(
+    $serverId,
+    sendsFrom: 'chosen_domains',
+    chosenDomains: ['example.se'],
+);
+```
+
+`chosenDomains` takes 1 to 100 of the account's sending domains, verified
+or not, and replaces the ones the server had. `servers->create()` takes both
+arguments too, so a server can be locked from its first key.
+`sendsFrom: 'all_domains'` opens it again. An administrator can do the same
+in the dashboard. Every server in an answer has both properties, and
+`SendsFrom` lists the values of the first.
+
+A domain that is removed from the account leaves every lock. A locked
+server that has none left sends nothing until you choose another or open
+it.
 
 A tracking domain is the host that tracked links and the open pixel use: a
 subdomain of a verified sending domain, with one CNAME record to add. CAA
@@ -764,9 +794,11 @@ try {
 | `token_limit`                     | 409    | The server already holds ten live keys; `max` says how many.                                         |
 | `server_exists`                   | 409    | The account already has a server with that name.                                                     |
 | `server_limit`                    | 409    | The account has as many servers as it may; `max` says how many.                                      |
-| `server_reserved`                 | 409    | The server sends Sendora's own sign-in mail and cannot be renamed or removed.                        |
+| `server_reserved`                 | 409    | The server sends Sendora's own mail and cannot be renamed, locked to domains or removed.             |
 | `server_in_flight`                | 409    | Messages of the server are still being delivered; delete it later.                                   |
 | `request_too_large`               | 413    | The body exceeds 10 MB, or 64 MB for a broadcast.                                                    |
+| `domain_not_found`                | 422    | A name in `chosenDomains` is no sending domain of the account; the message names it.                 |
+| `from_domain_not_allowed`         | 422    | The server is locked to chosen domains, and the From domain is not one of them.                      |
 | `from_domain_not_verified`        | 422    | The From domain is not a verified sending domain.                                                    |
 | `stream_not_found`                | 422    | `streamId` names no stream of this server.                                                           |
 | `stream_archived`                 | 422    | The stream is archived and takes no new messages.                                                    |

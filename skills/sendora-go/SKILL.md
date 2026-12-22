@@ -33,8 +33,18 @@ every error code and every event is in it.
   returns `Token.Token` once, and `sendora.NewClient(key)` sends with it. A
   server holds at most ten live keys, so each system can have its own, and
   the account two. Rotate by creating the new key, switching to it, then
-  revoking the old one. The last live key can never be revoked. The account key creates and revokes a server's keys
-  (`account.Servers.Tokens`), and a server key only reads them.
+  revoking the old one. The last live key can never be revoked. The account
+  key creates and revokes a server's keys (`account.Servers.Tokens`), and a
+  server key only reads them.
+- A server sends from every verified domain of the account until it is
+  locked. If the account sends for several customers, lock each customer's
+  server to that customer's domains, so that a leaked key cannot send as
+  another customer. Set `SendsFrom: sendora.SendsFromChosenDomains` and
+  `ChosenDomains: sendora.NewDomainNames(...)` on the
+  `sendora.CreateServerRequest`, or on a `sendora.UpdateServerRequest` for
+  `account.Servers.Update(ctx, serverID, request)`.
+  `sendora.SendsFromAllDomains` opens it again. A name the account does not
+  have is `domain_not_found`.
 - For tests and CI, use a test server: `sendora.CreateServerRequest` with
   `Mode: sendora.ServerModeTest`. It accepts, logs and fires webhooks like a
   live one but delivers nothing. Its keys start `sk_test_`, and
@@ -114,9 +124,11 @@ every error code and every event is in it.
   `account.Domains.Create(...)` returns the two DNS records to add, and
   `account.Domains.Verify(ctx, domainID)` checks them now. A server key
   cannot manage sending domains, but `client.Server.Get(ctx)` lists those
-  that a From may use in `SendingDomains`. A verified domain whose record
-  goes missing keeps sending for 24 hours (`FailingSince`), and a
-  `sendora.RecordCheckDNSError` changes nothing.
+  that a From may use in `SendingDomains`. On a server locked to chosen
+  domains, any other domain fails with `from_domain_not_allowed`. A test
+  server may also send from any address at `simulator.sendora.se`. A verified
+  domain whose record goes missing keeps sending for 24 hours
+  (`FailingSince`), and a `sendora.RecordCheckDNSError` changes nothing.
 - A person who asks to be forgotten is erased with the account key.
   `account.Erasures.Create(...)` returns a pending erasure, and
   `account.Erasures.Get(ctx, erasureID)` shows it done within a minute. It

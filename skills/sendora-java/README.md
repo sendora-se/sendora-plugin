@@ -26,7 +26,7 @@ repositories {
 }
 
 dependencies {
-    implementation("se.sendora:sendora-java:1.3.4")
+    implementation("se.sendora:sendora-java:1.4.0")
 }
 ```
 
@@ -47,7 +47,7 @@ With Maven 3.9 or newer, in `pom.xml`:
   <dependency>
     <groupId>se.sendora</groupId>
     <artifactId>sendora-java</artifactId>
-    <version>1.3.4</version>
+    <version>1.4.0</version>
   </dependency>
 </dependencies>
 ```
@@ -245,10 +245,11 @@ field takes that field itself, such as `trackingOptOuts().add(address)`. A
 request's `equals()` compares its fields, so a test can check what was
 sent. Its `toString()` names the fields set, never their values.
 
-`from` must be on a verified sending domain. `to`, `cc` and `bcc` take
-addresses as strings, or as `Address.of("anna@example.com", "Anna")`, at
-most 50 in all. At least one of `text` and `html` is required, which the
-API checks. `streamId` names the stream the message goes on, and without
+`from` must be on a verified sending domain that the server may send from.
+A test server may also send from any address at `simulator.sendora.se`.
+`to`, `cc` and `bcc` take addresses as strings, or as
+`Address.of("anna@example.com", "Anna")`, at most 50 in all. At least one
+of `text` and `html` is required, which the API checks. `streamId` names the stream the message goes on, and without
 it the message goes on the default transactional stream. Your own keys,
 in `metadata`, `headers` and `substitutions`, are sent as you wrote them,
 in your order.
@@ -580,7 +581,11 @@ The key's own server: its name and id, and whether it is live or a test
 server. It lists every limit a send on it is held to. Each limit counts
 its `period()`, a `MINUTE`, a `DAY` or a `MONTH`, and says what that
 period has used. An account can have a daily cap beside its monthly cap.
-It also lists the account's sending domains that a From address may use.
+
+`sendingDomains()` lists the domains that a From address may use: every
+verified sending domain of the account. If the server is locked to chosen
+domains, it lists the verified ones of those alone. On a test server,
+`simulator.sendora.se` comes last.
 
 `inboundCap()` is the account's monthly cap on received mail, apart from
 the limits on sending, with its `limit()`, `used()` and `resetsAt()`. Past
@@ -815,6 +820,7 @@ one.
 | `account.servers().list()`                             | `ServerList` with `servers()`, oldest first                                            |
 | `account.servers().get(serverId)`                      | One `Server`                                                                           |
 | `account.servers().update(serverId, name)`             | The renamed server                                                                     |
+| `account.servers().update(serverId, request)`          | The server after the change; if one part is refused, nothing changes                   |
 | `account.servers().delete(serverId)`                   | Nothing; `server_in_flight` while its messages are still being delivered               |
 | `account.servers().tokens().create(serverId, name)`    | `CreatedToken` with its `token()` value, once; an eleventh live key is `token_limit`   |
 | `account.servers().tokens().list(serverId)`            | `TokenList` with `tokens()`, revoked ones included                                     |
@@ -826,13 +832,15 @@ does not show it. Read it from `token()`, and `toJson()` holds it too. A
 webhook's secret is kept the same way.
 
 `CreateServerRequest` sets `name`, and `mode`, `LIVE` by default or
-`TEST`.
+`TEST`. `UpdateServerRequest` sets `name`. Both can also lock the server to
+chosen domains, as below.
 
-Sending domains belong to the account, and every server sends from them.
-A domain sends once both DNS records are seen. A lookup that fails at the
-resolver (`DNS_ERROR`) changes nothing. A verified domain whose record
-goes missing keeps sending for 24 hours while the account's
-administrators are told, and `failingSince()` says when that began.
+Sending domains belong to the account. Every server sends from them, unless
+it is locked to some of them. A domain sends once both DNS records are
+seen. A lookup that fails at the resolver (`DNS_ERROR`) changes nothing. A
+verified domain whose record goes missing keeps sending for 24 hours while
+the account's administrators are told, and `failingSince()` says when that
+began.
 
 | Call                                 | Returns                                                                               |
 | ------------------------------------ | ------------------------------------------------------------------------------------- |
@@ -853,6 +861,31 @@ TxtRecord dkim = domain.dkim();
 System.out.println(returnPath.typeAsString() + " " + returnPath.host() + " " + returnPath.value());
 System.out.println(dkim.typeAsString() + " " + dkim.host() + " " + dkim.value());
 ```
+
+If you send for several customers, lock each customer's server to that
+customer's domains. A key that leaks from one customer's site then cannot
+send as another.
+
+```java
+import se.sendora.model.SendsFrom;
+import se.sendora.model.UpdateServerRequest;
+
+account.servers().update(serverId, UpdateServerRequest.builder()
+        .sendsFrom(SendsFrom.CHOSEN_DOMAINS)
+        .chosenDomains("example.se")
+        .build());
+```
+
+`chosenDomains` takes 1 to 100 of the account's sending domains, verified
+or not, and replaces the ones the server had. `CreateServerRequest` sets
+both fields too, so a server can be locked from its first key.
+`SendsFrom.ALL_DOMAINS` opens it again. An administrator can do the same in
+the dashboard. Every server in an answer has both `sendsFrom()` and
+`chosenDomains()`.
+
+A domain that is removed from the account leaves every lock. A locked
+server that has none left sends nothing until you choose another or open
+it.
 
 A tracking domain is the host that tracked links and the open pixel use:
 a subdomain of a verified sending domain, with one CNAME record to add.
@@ -1000,9 +1033,11 @@ try {
 | `token_limit`                     | 409    | The server already holds ten live keys; `max()` says how many.                                                                     |
 | `server_exists`                   | 409    | The account already has a server with that name.                                                                                   |
 | `server_limit`                    | 409    | The account has as many servers as it may; `max()` says how many.                                                                  |
-| `server_reserved`                 | 409    | The server sends Sendora's own sign-in mail and cannot be renamed or removed.                                                      |
+| `server_reserved`                 | 409    | The server sends Sendora's own mail and cannot be renamed, locked to domains or removed.                                           |
 | `server_in_flight`                | 409    | Messages of the server are still being delivered; delete it later.                                                                 |
 | `request_too_large`               | 413    | The body exceeds 10 MB, or 64 MB for a broadcast. Also the plain-text 413 of the API's proxy.                                      |
+| `domain_not_found`                | 422    | A name in `chosenDomains` is no sending domain of the account; the message names it.                                               |
+| `from_domain_not_allowed`         | 422    | The server is locked to chosen domains, and the From domain is not one of them.                                                    |
 | `from_domain_not_verified`        | 422    | The From domain is not a verified sending domain.                                                                                  |
 | `stream_not_found`                | 422    | `streamId` names no stream of this server.                                                                                         |
 | `stream_archived`                 | 422    | The stream is archived and takes no new messages.                                                                                  |

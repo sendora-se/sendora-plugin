@@ -34,12 +34,14 @@ const { messageId } = await sendora.email.send({
 });
 ```
 
-`from` must be on a verified sending domain. `to`, `cc` and `bcc` take
-plain addresses or objects with a display name, at most 50 in all; at least
-one of `text` and `html` is required. `streamId` names the stream of the
-server the message goes on; without it the default transactional stream. Attachments take bytes (`Uint8Array`,
-so a Node `Buffer` too) or a base64 string. Every method takes what the
-route takes and answers what the route answers; every call accepts an
+`from` must be on a verified sending domain that the server may send from.
+A test server may also send from any address at `simulator.sendora.se`.
+`to`, `cc` and `bcc` take plain addresses or objects with a display name,
+at most 50 in all; at least one of `text` and `html` is required.
+`streamId` names the stream of the server the message goes on; without it
+the default transactional stream. Attachments take bytes (`Uint8Array`, so
+a Node `Buffer` too) or a base64 string. Every method takes what the route
+takes and answers what the route answers; every call accepts an
 `options.signal` to cancel it.
 
 Both clients take these options beside `token`, each of them optional:
@@ -409,6 +411,29 @@ key, whose value is in the answer this once. A server holds up to ten
 live keys, so each system can have its own, and never falls below one.
 Rotation is create the new key, switch to it, revoke the old one.
 
+### A server locked to its domains
+
+A server sends from every verified domain of the account. If you send for
+several customers, lock each customer's server to that customer's domains.
+A key that leaks from one customer's site then cannot send as another.
+
+```ts
+await account.servers.update(serverId, {
+  sendsFrom: 'chosen_domains',
+  chosenDomains: ['example.se'],
+});
+```
+
+`chosenDomains` takes 1 to 100 of the account's sending domains, verified
+or not, and replaces the ones the server had. `servers.create` takes both
+fields too, so a server can be locked from its first key.
+`{ sendsFrom: 'all_domains' }` opens it again. An administrator can do the
+same in the dashboard. Every server in an answer has both fields.
+
+A domain that is removed from the account leaves every lock. A locked
+server that has none left sends nothing until you choose another or open
+it.
+
 ### Test servers
 
 A server created with `mode: 'test'` goes through everything a live one
@@ -437,30 +462,31 @@ const sendora = new Sendora({ token });
 
 Test mail is free and counts against its own monthly cap and per-minute
 limit, shared by the account's test servers. A test server has no
-inbound stream (`stream_kind_not_allowed`), and a rename that names a
+inbound stream (`stream_kind_not_allowed`), and an update that names a
 mode is `mode_immutable`.
 
-| Call                                                | Answers                                                                                |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `account.servers.create({ name, mode })`            | The server with its first key as `token`, once; a taken name is `server_exists`        |
-| `account.servers.list()`                            | `{ servers }`, oldest first                                                            |
-| `account.servers.get(serverId)`                     | One server                                                                             |
-| `account.servers.update(serverId, { name })`        | The renamed server                                                                     |
-| `account.servers.delete(serverId)`                  | Nothing; `server_in_flight` while its messages are still being delivered               |
-| `account.servers.tokens.create(serverId, { name })` | The key with its `token` value, once; an eleventh live key is `token_limit` with `max` |
-| `account.servers.tokens.list(serverId)`             | `{ tokens }`, revoked ones included                                                    |
-| `account.servers.tokens.get(serverId, tokenId)`     | One key, without its value                                                             |
-| `account.servers.tokens.revoke(serverId, tokenId)`  | Nothing; the last live key is refused (`last_token`)                                   |
+| Call                                                                   | Answers                                                                                |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `account.servers.create({ name, mode, sendsFrom, chosenDomains })`     | The server with its first key as `token`, once; a taken name is `server_exists`        |
+| `account.servers.list()`                                               | `{ servers }`, oldest first                                                            |
+| `account.servers.get(serverId)`                                        | One server                                                                             |
+| `account.servers.update(serverId, { name, sendsFrom, chosenDomains })` | The server after the change; if one part is refused, nothing changes                   |
+| `account.servers.delete(serverId)`                                     | Nothing; `server_in_flight` while its messages are still being delivered               |
+| `account.servers.tokens.create(serverId, { name })`                    | The key with its `token` value, once; an eleventh live key is `token_limit` with `max` |
+| `account.servers.tokens.list(serverId)`                                | `{ tokens }`, revoked ones included                                                    |
+| `account.servers.tokens.get(serverId, tokenId)`                        | One key, without its value                                                             |
+| `account.servers.tokens.revoke(serverId, tokenId)`                     | Nothing; the last live key is refused (`last_token`)                                   |
 
 ```ts
 const { token } = await account.servers.tokens.create(serverId, { name: 'Fakturasystemet' });
 ```
 
-Sending domains belong to the account, and every server sends from them.
-A domain sends once both DNS records are seen. A lookup that fails at the
-resolver (`dns_error`) changes nothing, and a verified domain whose record
-goes missing keeps sending for 24 hours while the account's administrators
-are told, with `failingSince` saying when that began.
+Sending domains belong to the account. Every server sends from them, unless
+it is locked to some of them. A domain sends once both DNS records are
+seen. A lookup that fails at the resolver (`dns_error`) changes nothing,
+and a verified domain whose record goes missing keeps sending for 24 hours
+while the account's administrators are told, with `failingSince` saying
+when that began.
 
 | Call                                 | Answers                                                                      |
 | ------------------------------------ | ---------------------------------------------------------------------------- |
@@ -580,9 +606,11 @@ try {
 | `token_limit`                     | 409    | The server already holds ten live keys; `max` says how many.                                          |
 | `server_exists`                   | 409    | The account already has a server with that name.                                                      |
 | `server_limit`                    | 409    | The account has as many servers as it may; `max` says how many.                                       |
-| `server_reserved`                 | 409    | The server sends Sendora's own sign-in mail and cannot be renamed or removed.                         |
+| `server_reserved`                 | 409    | The server sends Sendora's own mail and cannot be renamed, locked to domains or removed.              |
 | `server_in_flight`                | 409    | Messages of the server are still being delivered; delete it later.                                    |
 | `request_too_large`               | 413    | The body exceeds 10 MB, or 64 MB for a broadcast.                                                     |
+| `domain_not_found`                | 422    | A name in `chosenDomains` is no sending domain of the account; `message` names it.                    |
+| `from_domain_not_allowed`         | 422    | The server is locked to chosen domains, and the From domain is not one of them.                       |
 | `from_domain_not_verified`        | 422    | The From domain is not a verified sending domain.                                                     |
 | `stream_not_found`                | 422    | `streamId` names no stream of this server.                                                            |
 | `stream_archived`                 | 422    | The stream is archived and takes no new messages.                                                     |

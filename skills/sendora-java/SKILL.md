@@ -39,6 +39,14 @@ every error code and every event is in it.
   (`account.servers().tokens()`). A server key only reads them
   (`sendora.tokens().list()` and `.get()`). Its `tokens().create()` and
   `tokens().revoke()` are deprecated and refused (`wrong_token_kind`).
+- A server sends from every verified domain of the account until it is
+  locked. If the account sends for several customers, lock each customer's
+  server to that customer's domains, so that a leaked key cannot send as
+  another customer. Set `.sendsFrom(SendsFrom.CHOSEN_DOMAINS)` and
+  `.chosenDomains(...)` on the `CreateServerRequest`, or on an
+  `UpdateServerRequest` for `account.servers().update(serverId, request)`.
+  `SendsFrom.ALL_DOMAINS` opens it again. A name the account does not have
+  is `domain_not_found`.
 - For tests and CI, use a test server: `CreateServerRequest` with
   `.mode(ServerMode.TEST)`. It accepts, logs and fires webhooks like a
   live one but delivers nothing. Its keys start `sk_test_`, and
@@ -105,9 +113,11 @@ every error code and every event is in it.
   `account.domains().create(domain)` returns the two DNS records to add,
   and `account.domains().verify(domainId)` checks them now. A server key
   cannot manage domains, but `server().get().sendingDomains()` names
-  those a From may use. A verified domain whose record goes missing keeps
-  sending for 24 hours (`failingSince()`), and a `DNS_ERROR` changes
-  nothing.
+  those a From may use. On a server locked to chosen domains, any other
+  domain fails with `from_domain_not_allowed`. A test server may also
+  send from any address at `simulator.sendora.se`. A verified domain
+  whose record goes missing keeps sending for 24 hours
+  (`failingSince()`), and a `DNS_ERROR` changes nothing.
 - A person who asks to be forgotten is erased with the account key.
   `account.erasures().create(address)` returns a pending erasure, and
   `account.erasures().get(erasureId)` shows it `DONE` within a minute. It

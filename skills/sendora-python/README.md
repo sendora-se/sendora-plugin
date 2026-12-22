@@ -55,10 +55,11 @@ server in your tests. Without it, a client reads `SENDORA_BASE_URL`, and
 then takes `https://api.sendora.se`. Any other than an http or https
 address with a host raises `ValueError`.
 
-`from_` must be on a verified sending domain; it ends in an underscore
-because `from` is a Python keyword. `to`, `cc` and `bcc` take plain
-addresses or `{"email", "name"}` dictionaries, at most 50 in all; at least
-one of `text` and `html` is required. `stream_id` names the stream the
+`from_` must be on a verified sending domain that the server may send from.
+A test server may also send from any address at `simulator.sendora.se`. The
+name ends in an underscore because `from` is a Python keyword. `to`, `cc`
+and `bcc` take plain addresses or `{"email", "name"}` dictionaries, at most
+50 in all; at least one of `text` and `html` is required. `stream_id` names the stream the
 message goes on; without it the default transactional stream. Attachments
 take bytes or a base64 string. Every method takes what its route takes,
 with snake_case names, and answers what the route answers; your own keys,
@@ -288,10 +289,14 @@ revoke its owner's.
 ## The server
 
 The key's own server: its name and id, whether it is live or a test
-server, every limit a send on it is held to, and the account's sending
-domains a From address may use. Each limit counts its `period`, a
-`minute`, a `day` or a `month`, and says what that period has used. An
-account can have a daily cap beside its monthly cap.
+server, every limit a send on it is held to, and the domains that a From
+address may use. Each limit counts its `period`, a `minute`, a `day` or a
+`month`, and says what that period has used. An account can have a daily
+cap beside its monthly cap.
+
+`sending_domains` lists every verified sending domain of the account. If the
+server is locked to chosen domains, it lists the verified ones of those
+alone. On a test server, `simulator.sendora.se` comes last.
 
 `inbound_cap` is the account's monthly cap on received mail, apart from the
 limits on sending, with its `limit`, `used` and `resets_at`. Past it,
@@ -436,26 +441,27 @@ key, whose value is in the answer this once. A server holds up to ten
 live keys, so each system can have its own, and never falls below one.
 Rotation is create the new key, switch to it, revoke the old one.
 
-| Call                                                 | Answers                                                                              |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `account.servers.create(name=, mode=)`               | `CreatedServer` with its first key as `token`, once; a taken name is `server_exists` |
-| `account.servers.list()`                             | `ServerList` with `servers`, oldest first                                            |
-| `account.servers.get(server_id)`                     | One server                                                                           |
-| `account.servers.update(server_id, name=)`           | The renamed server                                                                   |
-| `account.servers.delete(server_id)`                  | `None`; `server_in_flight` while its messages are still being delivered              |
-| `account.servers.tokens.create(server_id, name=)`    | `CreatedToken` with its `token` value, once; an eleventh live key is `token_limit`   |
-| `account.servers.tokens.list(server_id)`             | `TokenList` with `tokens`, revoked ones included                                     |
-| `account.servers.tokens.get(server_id, token_id)`    | One key, without its value                                                           |
-| `account.servers.tokens.revoke(server_id, token_id)` | `None`; the last live key is refused (`last_token`)                                  |
+| Call                                                                     | Answers                                                                              |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| `account.servers.create(name=, mode=, sends_from=, chosen_domains=)`     | `CreatedServer` with its first key as `token`, once; a taken name is `server_exists` |
+| `account.servers.list()`                                                 | `ServerList` with `servers`, oldest first                                            |
+| `account.servers.get(server_id)`                                         | One server                                                                           |
+| `account.servers.update(server_id, name=, sends_from=, chosen_domains=)` | The server after the change; if one part is refused, nothing changes                 |
+| `account.servers.delete(server_id)`                                      | `None`; `server_in_flight` while its messages are still being delivered              |
+| `account.servers.tokens.create(server_id, name=)`                        | `CreatedToken` with its `token` value, once; an eleventh live key is `token_limit`   |
+| `account.servers.tokens.list(server_id)`                                 | `TokenList` with `tokens`, revoked ones included                                     |
+| `account.servers.tokens.get(server_id, token_id)`                        | One key, without its value                                                           |
+| `account.servers.tokens.revoke(server_id, token_id)`                     | `None`; the last live key is refused (`last_token`)                                  |
 
 A key's value is kept out of the answer's `repr`, so a logged answer does
 not print it; read it from `.token`.
 
-Sending domains belong to the account, and every server sends from them.
-A domain sends once both DNS records are seen. A lookup that fails at the
-resolver (`dns_error`) changes nothing, and a verified domain whose record
-goes missing keeps sending for 24 hours while the account's administrators
-are told, with `failing_since` saying when that began.
+Sending domains belong to the account. Every server sends from them, unless
+it is locked to some of them. A domain sends once both DNS records are
+seen. A lookup that fails at the resolver (`dns_error`) changes nothing,
+and a verified domain whose record goes missing keeps sending for 24 hours
+while the account's administrators are told, with `failing_since` saying
+when that began.
 
 | Call                                | Answers                                                                      |
 | ----------------------------------- | ---------------------------------------------------------------------------- |
@@ -470,6 +476,28 @@ domain = account.domains.create(domain="example.se")
 print(domain.return_path.type, domain.return_path.host, domain.return_path.value)
 print(domain.dkim.type, domain.dkim.host, domain.dkim.value)
 ```
+
+If you send for several customers, lock each customer's server to that
+customer's domains. A key that leaks from one customer's site then cannot
+send as another.
+
+```python
+account.servers.update(
+    server_id,
+    sends_from="chosen_domains",
+    chosen_domains=["example.se"],
+)
+```
+
+`chosen_domains` takes 1 to 100 of the account's sending domains, verified
+or not, and replaces the ones the server had. `servers.create` takes both
+arguments too, so a server can be locked from its first key.
+`sends_from="all_domains"` opens it again. An administrator can do the same
+in the dashboard. Every server in an answer has both fields.
+
+A domain that is removed from the account leaves every lock. A locked
+server that has none left sends nothing until you choose another or open
+it.
 
 A tracking domain is the host that tracked links and the open pixel use: a
 subdomain of a verified sending domain, with one CNAME record to add. CAA
@@ -581,9 +609,11 @@ except SendoraError as error:
 | `token_limit`                     | 409    | The server already holds ten live keys; `max` says how many.                                          |
 | `server_exists`                   | 409    | The account already has a server with that name.                                                      |
 | `server_limit`                    | 409    | The account has as many servers as it may; `max` says how many.                                       |
-| `server_reserved`                 | 409    | The server sends Sendora's own sign-in mail and cannot be renamed or removed.                         |
+| `server_reserved`                 | 409    | The server sends Sendora's own mail and cannot be renamed, locked to domains or removed.              |
 | `server_in_flight`                | 409    | Messages of the server are still being delivered; delete it later.                                    |
 | `request_too_large`               | 413    | The body exceeds 10 MB, or 64 MB for a broadcast.                                                     |
+| `domain_not_found`                | 422    | A name in `chosen_domains` is no sending domain of the account; the message names it.                 |
+| `from_domain_not_allowed`         | 422    | The server is locked to chosen domains, and the From domain is not one of them.                       |
 | `from_domain_not_verified`        | 422    | The From domain is not a verified sending domain.                                                     |
 | `stream_not_found`                | 422    | `stream_id` names no stream of this server.                                                           |
 | `stream_archived`                 | 422    | The stream is archived and takes no new messages.                                                     |

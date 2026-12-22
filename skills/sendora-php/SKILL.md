@@ -36,6 +36,13 @@ every error code and every event is in it.
   (`$account->servers->tokens`). A server key only reads them
   (`$sendora->tokens->list()` and `->get()`). Its `tokens->create()` and
   `tokens->revoke()` are deprecated and refused (`wrong_token_kind`).
+- A server sends from every verified domain of the account until it is
+  locked. If the account sends for several customers, lock each customer's
+  server to that customer's domains, so that a leaked key cannot send as
+  another customer. Pass `sendsFrom: 'chosen_domains'` and
+  `chosenDomains: [...]` to `$account->servers->create()` or to
+  `$account->servers->update($serverId, ...)`. `sendsFrom: 'all_domains'`
+  opens it again. A name the account does not have is `domain_not_found`.
 - For tests and CI, use a test server:
   `$account->servers->create(name: ..., mode: 'test')`. It accepts, logs
   and fires webhooks like a live one but delivers nothing. Its keys start
@@ -88,12 +95,14 @@ every error code and every event is in it.
   unsubscribe cannot be lifted by the customer. Lists are per stream:
   pass `streamId:` when the send went on a stream other than the default.
 - `from` must be on a verified sending domain of the account.
-  `$account->domains->create(domain: ...)` returns the two DNS records to
-  add, and `$account->domains->verify()` checks them now. A server key
-  cannot manage domains, but `server->get()` names those a From may use
-  (`sendingDomains`). A verified domain whose record goes missing keeps
-  sending for 24 hours (`failingSince`), and a `dns_error` changes
-  nothing.
+  `$account->domains->create(domain: ...)` returns the two DNS records
+  to add, and `$account->domains->verify()` checks them now. A server
+  key cannot manage domains, but `server->get()` names those a From may
+  use (`sendingDomains`). On a server locked to chosen domains, any
+  other domain fails with `from_domain_not_allowed`. A test server may
+  also send from any address at `simulator.sendora.se`. A verified
+  domain whose record goes missing keeps sending for 24 hours
+  (`failingSince`), and a `dns_error` changes nothing.
 - A person who asks to be forgotten is erased with the account key.
   `$account->erasures->create(address: ...)` returns a pending erasure,
   and `$account->erasures->get($erasureId)` shows it `done` within a
