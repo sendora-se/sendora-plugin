@@ -1,7 +1,8 @@
 # Sendora for coding agents
 
 Sendora's plugin helps your coding agent build and debug your Sendora email
-integration. It works in Claude Code, Codex, Cursor and Gemini CLI.
+integration. It works in Claude Code, Codex, Cursor, Gemini CLI, GitHub
+Copilot CLI and Grok Build.
 
 It gives your agent two things:
 
@@ -33,6 +34,19 @@ Gemini CLI:
 gemini extensions install https://github.com/sendora-se/sendora-plugin
 ```
 
+GitHub Copilot CLI:
+
+```
+copilot plugin marketplace add sendora-se/sendora-plugin
+copilot plugin install sendora@sendora
+```
+
+Grok Build:
+
+```
+grok plugin install sendora-se/sendora-plugin --trust
+```
+
 Cursor: clone this repository, `sendora-se/sendora-plugin`, into the folder
 `~/.cursor/plugins/local/sendora`, then run **Developer: Reload Window**.
 
@@ -45,12 +59,14 @@ skills.sh.
 The skills work as soon as they are installed. The MCP server answers once
 you approve your agent in Sendora. Start the approval in your agent:
 
-| Agent       | Start the approval                                                   |
-| ----------- | -------------------------------------------------------------------- |
-| Claude Code | Run `/mcp`, select `plugin:sendora:sendora`, then **Authenticate**.  |
-| Codex       | Run `codex mcp login sendora`.                                       |
-| Cursor      | Open **Customize** in the sidebar, and connect Sendora's MCP server. |
-| Gemini CLI  | Run `/mcp auth sendora`.                                             |
+| Agent              | Start the approval                                                                                             |
+| ------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Claude Code        | Run `/mcp`, select `plugin:sendora:sendora`, then **Authenticate**.                                            |
+| Codex              | Run `codex mcp login sendora`.                                                                                 |
+| Cursor             | Open **Customize** in the sidebar, and connect Sendora's MCP server.                                           |
+| Gemini CLI         | Run `/mcp auth sendora`.                                                                                       |
+| GitHub Copilot CLI | Start `copilot`, and your browser opens.                                                                       |
+| Grok Build         | Run `/mcps`, select sendora and press `i`. The approval page then says Cursor, the name that Grok Build gives. |
 
 Your browser opens Sendora's approval page. Sign in, tick the servers that
 your agent may reach, and approve. A test server allows everything, since it
