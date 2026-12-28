@@ -26,7 +26,7 @@ repositories {
 }
 
 dependencies {
-    implementation("se.sendora:sendora-java:1.5.0")
+    implementation("se.sendora:sendora-java:1.6.0")
 }
 ```
 
@@ -47,7 +47,7 @@ With Maven 3.9 or newer, in `pom.xml`:
   <dependency>
     <groupId>se.sendora</groupId>
     <artifactId>sendora-java</artifactId>
-    <version>1.5.0</version>
+    <version>1.6.0</version>
   </dependency>
 </dependencies>
 ```
@@ -869,13 +869,15 @@ verified domain whose record goes missing keeps sending for 24 hours while
 the account's administrators are told, and `failingSince()` says when that
 began.
 
-| Call                                 | Returns                                                                               |
-| ------------------------------------ | ------------------------------------------------------------------------------------- |
-| `account.domains().create(domain)`   | `SendingDomain` with `returnPath()` (CNAME) and `dkim()` (TXT) to add                 |
-| `account.domains().list()`           | `DomainList` with `domains()`                                                         |
-| `account.domains().get(domainId)`    | One domain with the state of its records                                              |
-| `account.domains().verify(domainId)` | `VerifiedDomain`, with `check()` per record: `OK`, `MISSING`, `MISMATCH`, `DNS_ERROR` |
-| `account.domains().delete(domainId)` | Nothing; mail from it is refused from then on                                         |
+| Call                                          | Returns                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `account.domains().create(domain)`            | `SendingDomain` with `returnPath()` (CNAME) and `dkim()` (TXT) to add                 |
+| `account.domains().create(request)`           | The same, from a `CreateDomainRequest` that can set `requireTls`                      |
+| `account.domains().list()`                    | `DomainList` with `domains()`                                                         |
+| `account.domains().get(domainId)`             | One domain with the state of its records                                              |
+| `account.domains().update(domainId, request)` | The domain after the change                                                           |
+| `account.domains().verify(domainId)`          | `VerifiedDomain`, with `check()` per record: `OK`, `MISSING`, `MISMATCH`, `DNS_ERROR` |
+| `account.domains().delete(domainId)`          | Nothing; mail from it is refused from then on                                         |
 
 ```java
 import se.sendora.model.CnameRecord;
@@ -888,6 +890,24 @@ TxtRecord dkim = domain.dkim();
 System.out.println(returnPath.typeAsString() + " " + returnPath.host() + " " + returnPath.value());
 System.out.println(dkim.typeAsString() + " " + dkim.host() + " " + dkim.value());
 ```
+
+Sendora sends an email over TLS if the receiving mail server offers it, and
+unencrypted if it does not. Set `requireTls` on a domain, and its email goes
+over TLS or not at all:
+
+```java
+import se.sendora.model.UpdateDomainRequest;
+
+account.domains().update(domainId, UpdateDomainRequest.builder()
+        .requireTls(true)
+        .build());
+```
+
+The change holds for every email accepted from then on, whichever server,
+key or stream sends it. An email that the receiving server cannot take over
+TLS bounces after about two hours, with the code `550` and the status
+`5.7.10`. The bounce suppresses no address. TLS protects an email on its way
+to that server, not in the recipient's mailbox.
 
 If you send for several customers, lock each customer's server to that
 customer's domains. A key that leaks from one customer's site then cannot

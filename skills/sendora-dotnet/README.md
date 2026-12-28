@@ -1151,13 +1151,15 @@ verified domain whose record goes missing keeps sending for 24 hours while
 the account's administrators are told, and `FailingSince` says when that
 began.
 
-| Call                                    | Returns                                                                            |
-| --------------------------------------- | ---------------------------------------------------------------------------------- |
-| `account.Domains.CreateAsync(domain)`   | `SendingDomain` with `ReturnPath` (CNAME) and `Dkim` (TXT) to add                  |
-| `account.Domains.ListAsync()`           | `DomainList` with `Domains`                                                        |
-| `account.Domains.GetAsync(domainId)`    | One domain with the state of its records                                           |
-| `account.Domains.VerifyAsync(domainId)` | `VerifiedDomain`, with `Check` per record: `Ok`, `Missing`, `Mismatch`, `DnsError` |
-| `account.Domains.DeleteAsync(domainId)` | Nothing; mail from it is refused from then on                                      |
+| Call                                             | Returns                                                                            |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `account.Domains.CreateAsync(domain)`            | `SendingDomain` with `ReturnPath` (CNAME) and `Dkim` (TXT) to add                  |
+| `account.Domains.CreateAsync(request)`           | The same, from a `CreateDomainRequest` that can set `RequireTls`                   |
+| `account.Domains.ListAsync()`                    | `DomainList` with `Domains`                                                        |
+| `account.Domains.GetAsync(domainId)`             | One domain with the state of its records                                           |
+| `account.Domains.UpdateAsync(domainId, request)` | The domain after the change                                                        |
+| `account.Domains.VerifyAsync(domainId)`          | `VerifiedDomain`, with `Check` per record: `Ok`, `Missing`, `Mismatch`, `DnsError` |
+| `account.Domains.DeleteAsync(domainId)`          | Nothing; mail from it is refused from then on                                      |
 
 ```csharp
 using Sendora;
@@ -1166,6 +1168,22 @@ SendingDomain domain = await account.Domains.CreateAsync("example.se");
 Console.WriteLine($"{domain.ReturnPath.Type} {domain.ReturnPath.Host} {domain.ReturnPath.Value}");
 Console.WriteLine($"{domain.Dkim.Type} {domain.Dkim.Host} {domain.Dkim.Value}");
 ```
+
+Sendora sends an email over TLS if the receiving mail server offers it, and
+unencrypted if it does not. Set `RequireTls` on a domain, and its email goes
+over TLS or not at all:
+
+```csharp
+using Sendora;
+
+await account.Domains.UpdateAsync(domainId, new UpdateDomainRequest { RequireTls = true });
+```
+
+The change holds for every email accepted from then on, whichever server,
+key or stream sends it. An email that the receiving server cannot take over
+TLS bounces after about two hours, with the code `550` and the status
+`5.7.10`. The bounce suppresses no address. TLS protects an email on its way
+to that server, not in the recipient's mailbox.
 
 If you send for several customers, lock each customer's server to that
 customer's domains. A key that leaks from one customer's site then cannot

@@ -92,6 +92,12 @@ mode: 'test' })`. It accepts, logs and fires webhooks like a live one
   send from any address at `simulator.sendora.se`. A verified domain
   whose record goes missing keeps sending for 24 hours (`failingSince`);
   a `dns_error` changes nothing.
+- An email goes unencrypted if the receiving mail server offers no TLS. If
+  the user wants a domain's email encrypted or not sent, set
+  `requireTls: true` in `account.domains.create` or
+  `account.domains.update(domainId, …)`. An email that the receiving server
+  cannot take over TLS then bounces with `5.7.10`, and its address is not
+  suppressed. Never set it without asking the user.
 - A person who asks to be forgotten is erased with the account key:
   `account.erasures.create({ address })` answers a pending erasure, and
   `account.erasures.get(erasureId)` shows it `done` within a minute. It

@@ -101,6 +101,12 @@ every error code and every event is in it.
   send from any address at `simulator.sendora.se`. A verified domain
   whose record goes missing keeps sending for 24 hours
   (`failing_since`); a `dns_error` changes nothing.
+- An email goes unencrypted if the receiving mail server offers no TLS. If
+  the user wants a domain's email encrypted or not sent, pass
+  `require_tls=True` to `account.domains.create` or
+  `account.domains.update(domain_id, ...)`. An email that the receiving
+  server cannot take over TLS then bounces with `5.7.10`, and its address
+  is not suppressed. Never set it without asking the user.
 - A person who asks to be forgotten is erased with the account key:
   `account.erasures.create(address=...)` answers a pending erasure, and
   `account.erasures.get(erasure_id)` shows it `done` within a minute. It
