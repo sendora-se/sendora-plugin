@@ -20,10 +20,19 @@ every error code and every event is in it.
 - Two kinds of key, two clients. A server key (`sk_…`) drives
   `SendoraClient`: `Email`, `Broadcasts`, `Messages`, `Inbound`,
   `InboundDomains`, `Server`, `Streams`, `Suppressions`,
-  `TrackingOptOuts`, `Tokens` and `Webhooks`, everything inside one server.
+  `TrackingOptOuts`, `Tokens` and `Webhooks`, all inside one server.
   An account key (`ak_…`) drives `SendoraAccountClient`: `Servers`,
   `Servers.Tokens`, `Domains`, `TrackingDomains` and `Erasures`, and it
   never sends. A key of the wrong kind fails with `wrong_token_kind`.
+- A server key has full access to its server, or can only send. A send-only
+  key calls `Email`, `Broadcasts.SendAsync()` and `Server.GetAsync()`, and
+  every other call fails with `send_only_key`. Give a system that only
+  sends such a key: `Access = TokenAccess.SendOnly` on a
+  `CreateTokenRequest` for
+  `account.Servers.Tokens.CreateAsync(serverId, request)`, or
+  `TokenAccess = TokenAccess.SendOnly` on the `CreateServerRequest`. Both
+  default to `Full`. A key made in the dashboard can only send, unless the
+  person chose Full access.
 - In an app with a host, register the client with
   `builder.Services.AddSendora(builder.Configuration)`, and take
   `SendoraClient` in a constructor. The key is `ConnectionStrings:sendora`,

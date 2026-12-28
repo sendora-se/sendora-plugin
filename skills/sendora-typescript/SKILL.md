@@ -16,9 +16,16 @@ every error code and every event is in it.
 - Two kinds of key, two clients. A server key (`sk_…`) drives
   `new Sendora({ token })`: `email`, `broadcasts`, `messages`, `inbound`,
   `inboundDomains`, `server`, `streams`, `suppressions`, `trackingOptOuts`, `tokens`,
-  `webhooks`, everything inside one server. An account key (`ak_…`) drives `new SendoraAccount({ token })`:
+  `webhooks`, all inside one server. An account key (`ak_…`) drives `new SendoraAccount({ token })`:
   `servers`, `servers.tokens`, `domains`, `trackingDomains` and `erasures`, and it never sends. A key of
   the wrong kind throws `wrong_token_kind`.
+- A server key has full access to its server, or can only send. A send-only
+  key calls `email.send`, `email.sendBatch`, `broadcasts.send` and
+  `server.get`, and every other call throws `send_only_key`. Give a system
+  that only sends such a key: `access: 'send_only'` in
+  `account.servers.tokens.create`, or `tokenAccess: 'send_only'` in
+  `account.servers.create`. Both default to `full`. A key made in the
+  dashboard can only send, unless the person chose Full access.
 - Every key is a secret. Read it from the environment on the server and
   never send it to a browser. Either client throws when its key is
   missing, so construct it at startup.

@@ -16,11 +16,18 @@ every error code and every event is in it.
   `Sendora()`: `email`, `broadcasts`, `messages`, `inbound`,
   `inbound_domains`, `server`, `streams`, `suppressions`,
   `tracking_opt_outs`, `tokens`,
-  `webhooks`, everything inside one server. An account key (`ak_…`)
+  `webhooks`, all inside one server. An account key (`ak_…`)
   drives `SendoraAccount()`: `servers`, `servers.tokens`, `domains`,
   `tracking_domains` and `erasures`, and it never sends. A key of the wrong kind raises `wrong_token_kind`.
   `AsyncSendora` and `AsyncSendoraAccount` are the same clients for
   asyncio; use them in async code and never call the regular ones there.
+- A server key has full access to its server, or can only send. A send-only
+  key calls `email.send`, `email.send_batch`, `broadcasts.send` and
+  `server.get`, and every other call raises `send_only_key`. Give a system
+  that only sends such a key: `access="send_only"` in
+  `account.servers.tokens.create`, or `token_access="send_only"` in
+  `account.servers.create`. Both default to `full`. A key made in the
+  dashboard can only send, unless the person chose Full access.
 - Every key is a secret. Leave `token` out and the clients read
   `SENDORA_API_TOKEN` and `SENDORA_ACCOUNT_TOKEN` from the environment;
   never hard-code a key or send it to a browser. A client without a key

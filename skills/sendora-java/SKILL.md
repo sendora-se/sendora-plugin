@@ -21,10 +21,18 @@ every error code and every event is in it.
   `Sendora.fromEnv()`: `email()`, `broadcasts()`, `messages()`,
   `inbound()`, `inboundDomains()`, `server()`, `streams()`,
   `suppressions()`, `trackingOptOuts()`, `tokens()` and `webhooks()`,
-  everything inside one server. An account key (`ak_…`) drives
+  all inside one server. An account key (`ak_…`) drives
   `SendoraAccount.fromEnv()`: `servers()`, `servers().tokens()`,
   `domains()`, `trackingDomains()` and `erasures()`, and it never sends.
   A key of the wrong kind throws `wrong_token_kind`.
+- A server key has full access to its server, or can only send. A send-only
+  key calls `email()`, `broadcasts().send()` and `server().get()`, and
+  every other call throws `send_only_key`. Give a system that only sends
+  such a key: `.access(TokenAccess.SEND_ONLY)` on a `CreateTokenRequest`
+  for `account.servers().tokens().create(serverId, request)`, or
+  `.tokenAccess(TokenAccess.SEND_ONLY)` on the `CreateServerRequest`. Both
+  default to `FULL`. A key made in the dashboard can only send, unless the
+  person chose Full access.
 - Every key is a secret. `fromEnv()` reads `SENDORA_API_TOKEN` or
   `SENDORA_ACCOUNT_TOKEN`. Never hard-code a key, log it or send it to a
   browser. A client without a key throws `IllegalStateException`, so

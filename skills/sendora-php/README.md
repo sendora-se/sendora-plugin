@@ -19,12 +19,18 @@ component. The sections "Symfony Mailer" and "Receiving in Symfony" show
 both.
 
 Two kinds of key, two clients. `Sendora` takes a server key (`sk_…`) and
-does everything inside one server: sending, broadcasts, the log, received
+works inside one server: sending, broadcasts, the log, received
 mail, streams, suppressions, the not-tracked list, tokens, webhooks and
 the server's own limits. `SendoraAccount` takes an account key (`ak_…`)
 and manages the account: its servers, their keys, its sending and
 tracking domains, and erasures. Both keys are secrets: keep them on the
 server and never ship them to a browser.
+
+A server key has full access to its server, or can only send. One made in
+the dashboard can only send, unless you choose **Full access** there. It
+works for `email->send()`, `email->sendBatch()`, `broadcasts->send()` and
+`server->get()`. Every other call needs full access, and throws
+`send_only_key` without it.
 
 ```php
 use Sendora\Attachment;
@@ -316,9 +322,10 @@ $sendora->trackingOptOuts->add(address: 'anna@example.com');
 
 ## Tokens
 
-The server's own keys, read with any of them. Every key of a server has the
-same rights. The account key creates and revokes them, under
-`$account->servers->tokens`. So does a person, in the dashboard.
+The server's own keys, read with any of them that has full access. The
+`access` of each is `full` or `send_only`, as `TokenAccess` lists them. The
+account key creates and revokes them, under `$account->servers->tokens`. So
+does a person, in the dashboard.
 
 | Call                              | Returns                                          |
 | --------------------------------- | ------------------------------------------------ |
@@ -603,23 +610,40 @@ live keys, so each system can have its own, and never falls below one.
 To rotate a key, create the new one, switch to it, and revoke the old
 one.
 
-| Call                                                                      | Returns                                                                              |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `$account->servers->create(name:, mode:, sendsFrom:, chosenDomains:)`     | `CreatedServer` with its first key as `token`, once; a taken name is `server_exists` |
-| `$account->servers->list()`                                               | `ServerList` with `servers`, oldest first                                            |
-| `$account->servers->get($serverId)`                                       | One server                                                                           |
-| `$account->servers->update($serverId, name:, sendsFrom:, chosenDomains:)` | The server after the change; if one part is refused, nothing changes                 |
-| `$account->servers->delete($serverId)`                                    | Nothing; `server_in_flight` while its messages are still being delivered             |
-| `$account->servers->tokens->create($serverId, name:)`                     | `CreatedToken` with its `token` value, once; an eleventh live key is `token_limit`   |
-| `$account->servers->tokens->list($serverId)`                              | `TokenList` with `tokens`, revoked ones included                                     |
-| `$account->servers->tokens->get($serverId, $tokenId)`                     | One key, without its value                                                           |
-| `$account->servers->tokens->revoke($serverId, $tokenId)`                  | Nothing; the last live key is refused (`last_token`)                                 |
+| Call                                                                                | Returns                                                                              |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `$account->servers->create(name:, mode:, sendsFrom:, chosenDomains:, tokenAccess:)` | `CreatedServer` with its first key as `token`, once; a taken name is `server_exists` |
+| `$account->servers->list()`                                                         | `ServerList` with `servers`, oldest first                                            |
+| `$account->servers->get($serverId)`                                                 | One server                                                                           |
+| `$account->servers->update($serverId, name:, sendsFrom:, chosenDomains:)`           | The server after the change; if one part is refused, nothing changes                 |
+| `$account->servers->delete($serverId)`                                              | Nothing; `server_in_flight` while its messages are still being delivered             |
+| `$account->servers->tokens->create($serverId, name:, access:)`                      | `CreatedToken` with its `token` value, once; an eleventh live key is `token_limit`   |
+| `$account->servers->tokens->list($serverId)`                                        | `TokenList` with `tokens`, revoked ones included                                     |
+| `$account->servers->tokens->get($serverId, $tokenId)`                               | One key, without its value                                                           |
+| `$account->servers->tokens->revoke($serverId, $tokenId)`                            | Nothing; the last live key is refused (`last_token`)                                 |
 
 A key's value is kept out of `var_dump()`, `print_r()` and `json_encode()`
 of the answer, so a logged answer does not show it. Read it from
 `->token`. `toArray()`, `var_export()` and Symfony's `dump()`, which
 Laravel's `dd()` uses, still show it. A webhook's secret is kept the same
 way.
+
+A key made here has full access, unless `access` is `send_only`. The same
+goes for a new server's first key and `tokenAccess`. A key's access never
+changes.
+
+Give a system that only sends, over the API or SMTP, a send-only key. A
+send-only key cannot read your log, your received email or your suppression
+lists, and it cannot change a setting. Whoever gets hold of it can still send
+as you until you revoke it.
+
+```php
+$created = $account->servers->tokens->create(
+    $serverId,
+    name: 'Fakturasystemet',
+    access: 'send_only',
+);
+```
 
 Sending domains belong to the account. Every server sends from them, unless
 it is locked to some of them. A domain sends once both DNS records are
@@ -766,6 +790,7 @@ try {
 | `idempotency_key_required`        | 400    | A batch was sent without a key, which the SDK always sends.                                          |
 | `unauthorized`                    | 401    | The key is missing, malformed or revoked.                                                            |
 | `wrong_token_kind`                | 403    | A server key where an account key is needed, or the reverse; `message` names the kind.               |
+| `send_only_key`                   | 403    | The server key can only send, and the call needs one with full access.                               |
 | `payment_required`                | 402    | An invoice is unpaid, payment is paused, or the account's plan does not include broadcasts.          |
 | `account_paused`                  | 403    | Sendora has paused the account.                                                                      |
 | `account_not_active`              | 403    | The account is not approved to send, or not active for an inbound stream.                            |

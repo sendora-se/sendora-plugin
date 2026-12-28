@@ -15,10 +15,17 @@ every error code and every event is in it.
 - Two kinds of key, two clients. A server key (`sk_…`) drives
   `new Sendora()`: `email`, `broadcasts`, `messages`, `inbound`,
   `inboundDomains`, `server`, `streams`, `suppressions`, `trackingOptOuts`,
-  `tokens` and `webhooks`, everything inside one server. An account key
+  `tokens` and `webhooks`, all inside one server. An account key
   (`ak_…`) drives `new SendoraAccount()`: `servers`, `servers->tokens`,
   `domains`, `trackingDomains` and `erasures`, and it never sends. A key
   of the wrong kind throws `wrong_token_kind`.
+- A server key has full access to its server, or can only send. A send-only
+  key calls `email->send()`, `email->sendBatch()`, `broadcasts->send()` and
+  `server->get()`, and every other call throws `send_only_key`. Give a
+  system that only sends such a key: `access: 'send_only'` in
+  `$account->servers->tokens->create()`, or `tokenAccess: 'send_only'` in
+  `$account->servers->create()`. Both default to `full`. A key made in the
+  dashboard can only send, unless the person chose Full access.
 - Every key is a secret. Leave `token` out and the clients read
   `SENDORA_API_TOKEN` and `SENDORA_ACCOUNT_TOKEN` from `$_SERVER`,
   `$_ENV` or `getenv()`. Never hard-code a key or send it to a browser.

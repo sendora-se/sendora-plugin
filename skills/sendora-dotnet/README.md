@@ -84,13 +84,18 @@ its own keys, streams, message log, suppressions and webhooks, and it is
 live or a test server for life.
 
 Two kinds of key, two clients. `SendoraClient` takes a server key (`sk_…`)
-and does everything inside one server: sending, broadcasts, the log,
+and works inside one server: sending, broadcasts, the log,
 received mail, streams, suppressions, the not-tracked list, keys, webhooks
 and the server's own limits. `SendoraAccountClient` takes an account key
 (`ak_…`) and manages the account: its servers, their keys, its sending and
 tracking domains, and erasures. You create a server key in the dashboard, on
 the server's **API keys** tab. Both kinds of key are secrets. Keep them in
 your backend, and never ship one to a browser or an app.
+
+A server key has full access to its server, or can only send. One made in
+the dashboard can only send, unless you choose **Full access** there. It
+works for `Email`, `Broadcasts.SendAsync()` and `Server.GetAsync()`. Every
+other call needs full access, and fails with `send_only_key` without it.
 
 Each property of a client, such as `Email`, is a resource: a class that
 holds that part's calls, such as `EmailResource`.
@@ -642,9 +647,9 @@ await sendora.TrackingOptOuts.AddAsync("anna@example.com");
 
 ## Keys
 
-A server key reads the keys of its own server. Every key of a server has the
-same rights. The account key creates and revokes them, under
-`account.Servers.Tokens`. So does a person, in the dashboard.
+A server key with full access reads the keys of its own server. The `Access`
+of each is `Full` or `SendOnly`. The account key creates and revokes them,
+under `account.Servers.Tokens`. So does a person, in the dashboard.
 
 | Call                               | Returns                                          |
 | ---------------------------------- | ------------------------------------------------ |
@@ -1106,6 +1111,7 @@ rotate a key, create the new one, switch to it, and revoke the old one.
 | `account.Servers.UpdateAsync(serverId, request)`        | The server after the change; if one part is refused, nothing changes                 |
 | `account.Servers.DeleteAsync(serverId)`                 | Nothing; `server_in_flight` while its messages are still being delivered             |
 | `account.Servers.Tokens.CreateAsync(serverId, name)`    | `CreatedToken` with its `Token` value, once; an eleventh live key is `token_limit`   |
+| `account.Servers.Tokens.CreateAsync(serverId, request)` | The same, with the access that the request sets                                      |
 | `account.Servers.Tokens.ListAsync(serverId)`            | `TokenList` with `Tokens`, revoked ones included                                     |
 | `account.Servers.Tokens.GetAsync(serverId, tokenId)`    | One key, without its value                                                           |
 | `account.Servers.Tokens.RevokeAsync(serverId, tokenId)` | Nothing; the last live key is refused (`last_token`)                                 |
@@ -1118,6 +1124,25 @@ kept the same way.
 `CreateServerRequest` sets `Name`, and `Mode`, `Live` by default or `Test`.
 `UpdateServerRequest` sets `Name`. Both can also lock the server to chosen
 domains, as below.
+
+A key made here has full access, unless `CreateTokenRequest` sets `Access` to
+`TokenAccess.SendOnly`. The same goes for a new server's first key and
+`TokenAccess` on `CreateServerRequest`. A key's access never changes.
+
+Give a system that only sends, over the API or SMTP, a send-only key. A
+send-only key cannot read your log, your received email or your suppression
+lists, and it cannot change a setting. Whoever gets hold of it can still send
+as you until you revoke it.
+
+```csharp
+using Sendora;
+
+CreatedToken created = await account.Servers.Tokens.CreateAsync(serverId, new CreateTokenRequest
+{
+    Name = "Fakturasystemet",
+    Access = TokenAccess.SendOnly,
+});
+```
 
 Sending domains belong to the account. Every server sends from them, unless
 it is locked to some of them. A domain sends once both DNS records are
@@ -1296,6 +1321,7 @@ catch (SendoraException error) when (error.Code == SendoraErrorCode.RecipientSup
 | `idempotency_key_required`        | 400    | A batch was sent without a key, which the SDK always sends.                                                                  |
 | `unauthorized`                    | 401    | The key is missing, malformed or revoked.                                                                                    |
 | `wrong_token_kind`                | 403    | A server key where an account key is needed, or the reverse; the message names the kind.                                     |
+| `send_only_key`                   | 403    | The server key can only send, and the call needs one with full access.                                                       |
 | `payment_required`                | 402    | An invoice is unpaid, payment is paused, or the account's plan does not include broadcasts.                                  |
 | `account_paused`                  | 403    | Sendora has paused the account.                                                                                              |
 | `account_not_active`              | 403    | The account is not approved to send, or not active for an inbound stream.                                                    |

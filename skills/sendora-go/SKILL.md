@@ -18,10 +18,19 @@ every error code and every event is in it.
 - Two kinds of key, two clients. A server key (`sk_…`) drives
   `*sendora.Client`: `Email`, `Broadcasts`, `Messages`, `Inbound`,
   `InboundDomains`, `Server`, `Streams`, `Suppressions`, `TrackingOptOuts`,
-  `Tokens` and `Webhooks`, everything inside one server. An account key
+  `Tokens` and `Webhooks`, all inside one server. An account key
   (`ak_…`) drives `*sendora.AccountClient`: `Servers`, `Servers.Tokens`,
   `Domains`, `TrackingDomains` and `Erasures`, and it never sends. A key of
   the wrong kind fails with `wrong_token_kind`.
+- A server key has full access to its server, or can only send. A send-only
+  key works for the calls of `client.Email`, `client.Broadcasts.Send` and
+  `client.Server.Get`, and every other call fails with `send_only_key`.
+  Give a system that only sends such a key:
+  `Access: sendora.TokenAccessSendOnly` on a `sendora.CreateTokenRequest`
+  for `account.Servers.Tokens.Create(ctx, serverID, request)`, or
+  `TokenAccess: sendora.TokenAccessSendOnly` on the
+  `sendora.CreateServerRequest`. Both give full access unless set. A key
+  made in the dashboard can only send, unless the person chose Full access.
 - Make each client once, at startup, with `sendora.NewClientFromEnv()`,
   which reads `SENDORA_API_TOKEN`, or `sendora.NewAccountClientFromEnv()`,
   which reads `SENDORA_ACCOUNT_TOKEN`. Check its error, which a missing key
