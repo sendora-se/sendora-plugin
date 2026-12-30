@@ -998,7 +998,7 @@ message maps to a send this way:
 | The From header's address and name | `from`; a second address fails the send |
 | The envelope's recipients, each placed by the To, Cc and Bcc headers | `to`, `cc`, `bcc` |
 | The subject, and the text and HTML bodies | `subject`, `text`, `html` |
-| Attachments, and inline parts with their content id | `attachments` |
+| Attachments, and the content id of each image that the HTML shows | `attachments` |
 | The parts of a body that you set with `setBody()` | `text`, `html` and `attachments` |
 | `Reply-To`, `In-Reply-To`, `References`, the two unsubscribe headers and other `X-` headers | `headers`, the first of each name |
 | `X-Sendora-Tag`, or else `TagHeader` | `tag`; two different tags fail the send |
@@ -1011,6 +1011,11 @@ message maps to a send this way:
 
 - Any other header, such as `Importance`, is left off, as over SMTP. The
   `X-Sendora-`, `X-Tag` and `X-Metadata-` headers never reach `headers`.
+- An image from `embed()` or `attach()` shows if the HTML names it after
+  `cid:`, as over SMTP. An `<img src>` or a `background` may give its file
+  name, as in `cid:logo.png`. Anywhere else, such as in CSS, give the
+  content id that you set with `setContentId()`. A file from `attach()` that
+  the HTML does not name arrives as an attachment.
 - An attachment's type keeps its charset, as in
   `text/plain; charset=iso-8859-1`, and no other parameter. To send a
   calendar invitation, attach the file as `text/calendar`. Sendora adds the
@@ -1048,10 +1053,11 @@ message maps to a send this way:
   Symfony's failover and round-robin transports work.
 - Set `X-Sendora-Idempotency-Key` from an id of your own, such as an
   order's, when a queued mail may be sent again. It helps only when the
-  message renders the same each time. An embedded image gets a new
-  content id on each render, and the API then refuses the key with
-  `idempotency_key_mismatch`. The transport's message then says that the
-  mail went out on an earlier attempt.
+  message renders the same each time. An image that you name by
+  `getContentId()` gets a new id on each render, unless you set one. The API
+  then refuses the key with `idempotency_key_mismatch`, and the transport's
+  message says that the mail went out on an earlier attempt. An image that
+  you name by its file name stays the same.
 
 To send over SMTP instead, Symfony's own `smtp://` transport reaches
 Sendora, as the SMTP guide at [sendora.se/docs](https://sendora.se/docs)
