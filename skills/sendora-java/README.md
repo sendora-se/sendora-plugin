@@ -26,7 +26,7 @@ repositories {
 }
 
 dependencies {
-    implementation("se.sendora:sendora-java:1.7.0")
+    implementation("se.sendora:sendora-java:1.7.1")
 }
 ```
 
@@ -47,7 +47,7 @@ With Maven 3.9 or newer, in `pom.xml`:
   <dependency>
     <groupId>se.sendora</groupId>
     <artifactId>sendora-java</artifactId>
-    <version>1.7.0</version>
+    <version>1.7.1</version>
   </dependency>
 </dependencies>
 ```
@@ -307,8 +307,8 @@ send carries the key it went under as `idempotencyKey()`.
 A message's `trackOpens(…)` and `trackLinks(…)` switch tracking on or off
 for that message, whatever its stream's switches say. Left unset, the
 stream decides. `true` throws `tracking_not_confirmed` until an
-administrator has first switched tracking on in the dashboard. Where
-tracking is not open to the account, it throws `tracking_unavailable`.
+administrator has first switched tracking on in the dashboard. If Sendora
+has withdrawn tracking from the account, it throws `tracking_unavailable`.
 
 A batch never throws for one refused message. Each result is an
 `AcceptedBatchItem` with the `messageId()`, or a `RefusedBatchItem` with
@@ -479,7 +479,10 @@ a send's do.
 | `sendora.broadcasts().send(request)` | `AcceptedBroadcast` with `broadcastId()`, `total()`, `suppressed()` and `test()` |
 | `sendora.broadcasts().get(broadcastId)` | `BroadcastDetail` with `status()`, `released()`, `failed()`, `opened()`, `clicked()` and `links()` |
 | `sendora.broadcasts().list(query)` | `BroadcastPage` with `broadcasts()` and `next()`, newest first; `PageQuery` sets `limit` and `after` |
-| `sendora.broadcasts().cancel(broadcastId)` | The cancelled `Broadcast`; what had not left counts as failed |
+| `sendora.broadcasts().cancel(broadcastId)` | The cancelled `Broadcast`; what had not left Sendora counts as failed |
+
+A cancel stops the messages that wait at the mail server too. So you can
+cancel a `COMPLETED` broadcast while any of its messages waits.
 
 `SendBroadcastRequest` takes the content, and a `BroadcastMessageEntry`
 for each message.
@@ -1075,7 +1078,7 @@ try {
 | `payment_required` | 402 | An invoice is unpaid, payment is paused, or the account's plan does not include broadcasts. |
 | `account_paused` | 403 | Sendora has paused the account. |
 | `account_not_active` | 403 | The account is not approved to send, or not active for an inbound stream. |
-| `tracking_unavailable` | 403 | A message asked for tracking, and tracking is not open to the account. |
+| `tracking_unavailable` | 403 | A message asked for tracking, which Sendora has withdrawn from the account. |
 | `tracking_not_confirmed` | 409 | A message asked for tracking before an administrator first switched it on in the dashboard. |
 | `spam_complaint_locked` | 403 | Only support can lift a spam-complaint suppression. |
 | `unsubscribe_locked` | 403 | Only support can lift a recipient's own unsubscribe. |
@@ -1112,7 +1115,7 @@ try {
 | `stream_not_sendable` | 422 | An inbound stream receives mail; it takes no messages and has no list. |
 | `stream_not_broadcast` | 422 | A broadcast goes on a broadcast stream; this one is transactional. |
 | `substitution_missing` | 422 | The content names a `{{ key }}` a message does not give; `index()` and `keys()` say which. |
-| `broadcast_not_open` | 409 | The broadcast is completed or cancelled; nothing is left to cancel. |
+| `broadcast_not_open` | 409 | The broadcast is cancelled already, or completed with no message left to stop. |
 | `unsubscribe_placeholder_missing` | 422 | A broadcast message lacks `{{ unsubscribe_url }}` in a part. |
 | `list_unsubscribe_reserved` | 422 | Sendora writes List-Unsubscribe on broadcast streams; leave it out. |
 | `recipient_suppressed` | 422 | Recipients on the suppression list; `suppressedRecipients()` lists them. |

@@ -91,8 +91,8 @@ from a send carries the key it went under as `error.idempotency_key`.
 A message's `track_opens` and `track_links` switch tracking on or off for
 that message, whatever its stream's switches say. Left out, the stream
 decides. `True` raises `tracking_not_confirmed` until an administrator has
-first switched tracking on in the dashboard. Where tracking is not open to
-the account, it raises `tracking_unavailable`.
+first switched tracking on in the dashboard. If Sendora has withdrawn
+tracking from the account, it raises `tracking_unavailable`.
 
 A batch never raises for one refused message. Each result is an
 `AcceptedBatchItem` with the id, or a `RefusedBatchItem` with the same
@@ -210,7 +210,10 @@ send's do.
 | `sendora.broadcasts.send(**broadcast)` | `AcceptedBroadcast` with `broadcast_id`, `total`, `suppressed` and `test` |
 | `sendora.broadcasts.get(broadcast_id)` | The broadcast with `status`, `released`, `failed`, `opened`, `clicked` and `links` |
 | `sendora.broadcasts.list(limit=, after=)` | `BroadcastPage` with `broadcasts` and `next`, newest first |
-| `sendora.broadcasts.cancel(broadcast_id)` | The cancelled broadcast; what had not left counts as failed |
+| `sendora.broadcasts.cancel(broadcast_id)` | The cancelled broadcast; what had not left Sendora counts as failed |
+
+A cancel stops the messages that wait at the mail server too. So you can
+cancel a `completed` broadcast while any of its messages waits.
 
 ```python
 accepted = sendora.broadcasts.send(
@@ -643,7 +646,7 @@ except SendoraError as error:
 | `payment_required` | 402 | An invoice is unpaid, payment is paused, or the account's plan does not include broadcasts. |
 | `account_paused` | 403 | Sendora has paused the account. |
 | `account_not_active` | 403 | The account is not approved to send, or not active for an inbound stream. |
-| `tracking_unavailable` | 403 | A message asked for tracking, and tracking is not open to the account. |
+| `tracking_unavailable` | 403 | A message asked for tracking, which Sendora has withdrawn from the account. |
 | `tracking_not_confirmed` | 409 | A message asked for tracking before an administrator first switched it on in the dashboard. |
 | `spam_complaint_locked` | 403 | Only support can lift a spam-complaint suppression. |
 | `unsubscribe_locked` | 403 | Only support can lift a recipient's own unsubscribe. |
@@ -680,7 +683,7 @@ except SendoraError as error:
 | `stream_not_sendable` | 422 | An inbound stream receives mail; it takes no messages and has no list. |
 | `stream_not_broadcast` | 422 | A broadcast goes on a broadcast stream; this one is transactional. |
 | `substitution_missing` | 422 | The content names a `{{ key }}` a message does not give; `index` and `keys` say which. |
-| `broadcast_not_open` | 409 | The broadcast is completed or cancelled; nothing is left to cancel. |
+| `broadcast_not_open` | 409 | The broadcast is cancelled already, or completed with no message left to stop. |
 | `unsubscribe_placeholder_missing` | 422 | A broadcast message lacks `{{ unsubscribe_url }}` in a part. |
 | `list_unsubscribe_reserved` | 422 | Sendora writes List-Unsubscribe on broadcast streams; leave it out. |
 | `recipient_suppressed` | 422 | Recipients on the suppression list; `suppressed` lists them. |

@@ -228,9 +228,9 @@ sends each as you wrote it, and sorts the pairs by name.
 
 An attachment is a `sendora.Attachment`. `Name` is the file's name as the
 recipient sees it, and `Content` its bytes, such as `os.ReadFile` returns.
-`ContentType` sets its type, and `ContentID` makes it an inline image, which
-the HTML shows through `cid:` and the id. Without a content type, the
-attachment goes as `application/octet-stream`.
+`ContentType` sets its type, and `ContentID` lets the HTML show it through
+`cid:` and the id. Without a content type, the attachment goes as
+`application/octet-stream`.
 
 `TrackOpens` and `TrackLinks` are each a `*bool`, since `false` turns
 tracking off where the stream has it on. `new(false)` sets one in an
@@ -299,8 +299,8 @@ return err
 An email's `TrackOpens` and `TrackLinks` switch tracking on or off for that
 message, whatever its stream's switches say. Left nil, the stream decides.
 `true` fails with `tracking_not_confirmed` until an administrator has
-switched tracking on for a stream in the dashboard. Where Sendora has not
-opened tracking to the account, it fails with `tracking_unavailable`.
+switched tracking on for a stream in the dashboard. If Sendora has withdrawn
+tracking from the account, it fails with `tracking_unavailable`.
 
 A batch never fails for one refused message. Each of its `Results` is a
 `*sendora.AcceptedBatchItem` with the `MessageID`, or a
@@ -483,13 +483,17 @@ names and an entry lacks fails with `substitution_missing`. A broadcast's
 | `client.Broadcasts.Send(ctx, broadcast)` | `*sendora.AcceptedBroadcast` with `BroadcastID`, `Total`, `Suppressed` and `Test` |
 | `client.Broadcasts.Get(ctx, broadcastID)` | `*sendora.BroadcastDetail` with `Status`, `Released`, `Failed`, `Opened`, `Clicked` and `Links` |
 | `client.Broadcasts.List(ctx, query)` | `*sendora.BroadcastPage` with `Broadcasts` and `Next`, newest first; `sendora.BroadcastQuery` sets `Limit` and `After` |
-| `client.Broadcasts.Cancel(ctx, broadcastID)` | The cancelled `*sendora.Broadcast`; what had not left counts as failed |
+| `client.Broadcasts.Cancel(ctx, broadcastID)` | The cancelled `*sendora.Broadcast`; what had not left Sendora counts as failed |
 
 `sendora.SendBroadcastRequest` has `Messages`, and the fields of an `Email`
 other than its recipients. A `sendora.BroadcastMessageEntry` has `To`, `Cc`
 and `Bcc`, and `Substitutions`, `Headers` and `Metadata` of its own.
+
 `Released` counts the messages handed to the mail server so far. `Failed`
-counts those that could not be, the ones that a cancel held back included.
+counts those that could not be, and those that a cancel stopped. A cancel
+stops the messages that wait at the mail server too, and `Released` then
+counts only those that had left it. So you can cancel a completed broadcast
+while any of its messages waits.
 
 ```go
 accepted, err := client.Broadcasts.Send(ctx, sendora.SendBroadcastRequest{
@@ -1165,7 +1169,7 @@ Go's style, such as `sendora.ErrorCodeRateLimited` for `rate_limited`:
 | `payment_required` | 402 | An invoice is unpaid, payment is paused, or the account's plan does not include broadcasts. |
 | `account_paused` | 403 | Sendora has paused the account. |
 | `account_not_active` | 403 | The account is not approved to send, or not active for an inbound stream. |
-| `tracking_unavailable` | 403 | A message asked for tracking, and tracking is not open to the account. |
+| `tracking_unavailable` | 403 | A message asked for tracking, which Sendora has withdrawn from the account. |
 | `tracking_not_confirmed` | 409 | A message asked for tracking before an administrator first switched it on in the dashboard. |
 | `spam_complaint_locked` | 403 | Only support can lift a spam-complaint suppression. |
 | `unsubscribe_locked` | 403 | Only support can lift a recipient's own unsubscribe. |
@@ -1202,7 +1206,7 @@ Go's style, such as `sendora.ErrorCodeRateLimited` for `rate_limited`:
 | `stream_not_sendable` | 422 | An inbound stream receives mail; it takes no messages and has no list. |
 | `stream_not_broadcast` | 422 | A broadcast goes on a broadcast stream; this one is transactional. |
 | `substitution_missing` | 422 | The content names a `{{ key }}` that a message does not give; `Index()` and `Keys()` say which. |
-| `broadcast_not_open` | 409 | The broadcast is completed or cancelled; nothing is left to cancel. |
+| `broadcast_not_open` | 409 | The broadcast is cancelled already, or completed with no message left to stop. |
 | `unsubscribe_placeholder_missing` | 422 | A broadcast message lacks `{{ unsubscribe_url }}` in a part. |
 | `list_unsubscribe_reserved` | 422 | Sendora writes List-Unsubscribe on broadcast streams; leave it out. |
 | `recipient_suppressed` | 422 | Recipients on the suppression list; `SuppressedRecipients()` lists them. |
