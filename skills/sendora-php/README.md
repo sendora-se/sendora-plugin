@@ -391,9 +391,9 @@ once your receiver has switched.
 Events about a message are `delivered`, `bounced`, `deferred`,
 `spam_complaint` and `unsubscribed`. Each has `messageId`, `streamId`,
 `recipient`, `occurredAt`, `serverId`, your `tag` and `metadata`, and
-`details` from the receiver, or for `unsubscribed` the `source` (`link`
-or `one_click`). `cap_warning` and `cap_reached` are about usage, with
-`scope`, `cap`, `used` and the period.
+`details` from the receiver or Sendora, or for `unsubscribed` the
+`source` (`link` or `one_click`). `cap_warning` and `cap_reached` are about
+usage, with `scope`, `cap`, `used` and the period.
 
 `opened` and `clicked` are about a tracked copy, and go only to a webhook
 that names them. They have the same fields as the events above. Their `details`
@@ -574,8 +574,8 @@ seconds unless you set it, is how old a signature may be.
   `SendoraTransport`. `getDate()`, `getRecipientEmail()` and
   `getMetadata()` are the event's. `getTags()` holds its tag, if it has
   one.
-- A bounce's `getReason()` is the receiver's response, or else the
-  bounce's classification. A deferral's is the receiver's response.
+- A bounce's `getReason()` is its `response`, or else its
+  classification. A deferral's is its `response`.
 - Every other event is a `RemoteEvent` whose `getId()` is the delivery's
   id. That covers `inbound`, the four cap events, `tracking_opted_out`
   and any event newer than this release, which Symfony would otherwise
@@ -999,13 +999,23 @@ message maps to a send this way:
 | `X-Sendora-Idempotency-Key`                                                                 | `idempotencyKey`, or else a new key for each send |
 | `X-Sendora-Track-Opens`, `true` or `false`                                                  | `trackOpens`; another value fails the send        |
 | `X-Sendora-Track-Links`, `true` or `false`                                                  | `trackLinks`; another value fails the send        |
+| `X-Track`, which `TrackingHeader` writes from Symfony 8.2 on                                | `trackOpens` and `trackLinks`, each only `false`  |
 
 - Any other header, such as `Importance`, is left off, as over SMTP. The
   `X-Sendora-`, `X-Tag` and `X-Metadata-` headers never reach `headers`.
+- An attachment's type keeps its charset, as in
+  `text/plain; charset=iso-8859-1`, and no other parameter. To send a
+  calendar invitation, attach the file as `text/calendar`. Sendora adds the
+  method that stands in the file, such as `METHOD:REQUEST`.
 - The two tracking headers switch tracking on or off for the message,
   whatever its stream's switches say, as `email->send()`'s `trackOpens`
   and `trackLinks` do. Their values ignore case. An empty value fails the
   send, and so do both values in headers of one name.
+- Symfony's own tracking header, `X-Track`, can only turn tracking off. Its
+  `TrackingHeader` and the option `framework.mailer.tracking` set it from
+  Symfony 8.2 on. Where it says `true`, the stream's switches decide, so it
+  never fails the send. Sendora's two headers win over it. If your app has
+  an `X-Track` of its own in another form, that one goes to `headers`.
 - The envelope decides who gets the message, as over SMTP. A recipient
   that a listener adds, such as Symfony's `EnvelopeListener` redirecting
   a staging app's mail, goes to `to`. A Cc or Bcc address that the

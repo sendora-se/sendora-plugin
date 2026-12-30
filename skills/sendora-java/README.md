@@ -26,7 +26,7 @@ repositories {
 }
 
 dependencies {
-    implementation("se.sendora:sendora-java:1.6.0")
+    implementation("se.sendora:sendora-java:1.6.1")
 }
 ```
 
@@ -47,7 +47,7 @@ With Maven 3.9 or newer, in `pom.xml`:
   <dependency>
     <groupId>se.sendora</groupId>
     <artifactId>sendora-java</artifactId>
-    <version>1.6.0</version>
+    <version>1.6.1</version>
   </dependency>
 </dependencies>
 ```
@@ -647,11 +647,11 @@ or `REFERENCE`, which leaves a received message's content out of the
 Events about a message are `delivered`, `bounced`, `deferred`,
 `spam_complaint` and `unsubscribed`. Each has `messageId()`, `streamId()`,
 `recipient()`, `occurredAt()`, `serverId()`, `broadcastId()`, `test()`,
-your `tag()` and `metadata()`, and `details()` from the receiver. A
-`bounced` event's `details().hard()` says whether the address is now on
-the stream's suppression list, and `expired()` whether the message
-expired after repeated deferrals. For `unsubscribed`, `details().source()`
-is `LINK` or `ONE_CLICK`.
+your `tag()` and `metadata()`, and `details()` from the receiver or
+Sendora. A `bounced` event's `details().hard()` says whether it was a hard
+bounce, which puts the address on the stream's suppression list. Its
+`expired()` says whether the message expired after repeated deferrals. For
+`unsubscribed`, `details().source()` is `LINK` or `ONE_CLICK`.
 `cap_warning` and `cap_reached` are about usage, with `scope()`, `cap()`,
 `used()` and the period, `periodStart()` to `periodEnd()`.
 

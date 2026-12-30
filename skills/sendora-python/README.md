@@ -344,12 +344,12 @@ once your receiver has switched.
 Events: `delivered`, `bounced`, `deferred`, `spam_complaint` and
 `unsubscribed` about a message, with `message_id`, `stream_id`,
 `recipient`, `occurred_at`, `server_id`, your `tag` and `metadata`, and
-`details` from the receiver, or for `unsubscribed` the `source` (`link` or
-`one_click`); `opened` and `clicked` about a tracked copy, sent only to a
-webhook that names them, with the same fields and `details` that say whether
-a machine did it and, for `clicked`, give the `link`; `tracking_opted_out`
-about a recipient who asked not to be tracked, with the same fields and no
-`details`; `cap_warning` and `cap_reached` about usage, with `scope`,
+`details` from the receiver or Sendora, or for `unsubscribed` the `source`
+(`link` or `one_click`); `opened` and `clicked` about a tracked copy, sent
+only to a webhook that names them, with the same fields and `details` that
+say whether a machine did it and, for `clicked`, give the `link`;
+`tracking_opted_out` about a recipient who asked not to be tracked, with the
+same fields and no `details`; `cap_warning` and `cap_reached` about usage, with `scope`,
 `cap`, `used` and the period; `inbound` about a message received on an
 inbound stream, with `inbound_message_id`, `envelope_recipient`, the
 sizes, the `authentication` verdicts and, for a webhook with

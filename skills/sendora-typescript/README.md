@@ -320,7 +320,7 @@ once your receiver has switched.
 Events: `delivered`, `bounced`, `deferred`, `spam_complaint` and
 `unsubscribed` about a message, with `messageId`, `streamId`, `recipient`,
 `occurredAt`, `serverId`, your `tag` and `metadata`, and `details` from the
-receiver, or for `unsubscribed` the `source` (`link` or `one_click`);
+receiver or Sendora, or for `unsubscribed` the `source` (`link` or `one_click`);
 `opened` and `clicked` about a tracked copy, sent only to a webhook that names
 them, with the same fields and `details` that say whether a machine did it and,
 for `clicked`, give the `link`; `tracking_opted_out` about a recipient who

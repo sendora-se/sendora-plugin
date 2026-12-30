@@ -138,7 +138,8 @@ every error code and every event is in it.
 - Symfony Mailer sends through the API with
   `MAILER_DSN=sendora+api://KEY@default`, once `SendoraTransportFactory`
   is registered as the README shows. Symfony's `TagHeader` and
-  `MetadataHeader` become the tag and the metadata.
+  `MetadataHeader` become the tag and the metadata. Its `TrackingHeader` can
+  turn tracking off but not on, since the stream's switches do that.
 - In a Symfony app, take webhooks with Symfony's Webhook component:
   register `Sendora\Mailer\Webhook\SendoraRequestParser` and route a type
   to it under `framework.webhook.routing`, with the webhook's secret, as

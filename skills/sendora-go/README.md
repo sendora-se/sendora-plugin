@@ -654,11 +654,11 @@ out of the `inbound` event.
 Events about a message are `delivered`, `bounced`, `deferred`,
 `spam_complaint` and `unsubscribed`. Each has `MessageID`, `StreamID`,
 `Recipient`, `OccurredAt`, `ServerID`, `BroadcastID`, `Test`, your `Tag` and
-`Metadata`, and `Details` from the recipient's mail server. A `bounced`
-event's `Details.Hard` says whether the address is now on the stream's
-suppression list, and `Details.Expired` whether the message expired after
-repeated deferrals. For `unsubscribed`, `Details.Source` is
-`UnsubscribeSourceLink` or `UnsubscribeSourceOneClick`.
+`Metadata`, and `Details` from the recipient's mail server or Sendora. A
+`bounced` event's `Details.Hard` says whether it was a hard bounce, which puts
+the address on the stream's suppression list. Its `Details.Expired` says
+whether the message expired after repeated deferrals. For `unsubscribed`,
+`Details.Source` is `UnsubscribeSourceLink` or `UnsubscribeSourceOneClick`.
 
 `opened` and `clicked` are about a tracked copy, and go only to a webhook
 that names them. They have the fields of the events about a message. Their
