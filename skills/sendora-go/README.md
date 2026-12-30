@@ -7,9 +7,9 @@ A request is a struct whose fields you name, and an optional field left at
 its zero value is not sent. A call that the API or the network fails
 returns a `*sendora.Error`, whose `Code` says why.
 
-| Package                             | What it holds                                                                                                               |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `sendora.se/go/sendora`             | The clients for the whole API, the check of a webhook's signature, and a handler for `net/http` that receives webhooks      |
+| Package | What it holds |
+| --- | --- |
+| `sendora.se/go/sendora` | The clients for the whole API, the check of a webhook's signature, and a handler for `net/http` that receives webhooks |
 | `sendora.se/go/sendora/sendoratest` | For your tests alone: a stand-in Sendora in memory that records what it is sent, and signed examples of every webhook event |
 
 This README covers both.
@@ -118,13 +118,13 @@ has, it returns nil and an error that wraps `sendora.ErrInvalidArgument`.
 The error names the parameter or the variable, never the key. So make the
 client as your program starts, and a missing key stops it at once.
 
-| Option                                | Default                  | What it sets                                                                          |
-| ------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------- |
-| `sendora.WithBaseURL(url)`            | `https://api.sendora.se` | The API's address: https, or http to `localhost` or a loopback address alone          |
-| `sendora.WithAttemptTimeout(timeout)` | 30 seconds               | How long one attempt may take, from its request to the last byte of its answer        |
-| `sendora.WithMaxRetries(retries)`     | 2                        | How many times a failed call is repeated; 0 turns retries off                         |
-| `sendora.WithHTTPClient(httpClient)`  | The SDK's own            | An `*http.Client` of yours, as "Proxies and your own http.Client" says                |
-| `sendora.WithLogger(logger)`          | None                     | A `*slog.Logger` that each retry is logged to, as "What the SDK logs and prints" says |
+| Option | Default | What it sets |
+| --- | --- | --- |
+| `sendora.WithBaseURL(url)` | `https://api.sendora.se` | The API's address: https, or http to `localhost` or a loopback address alone |
+| `sendora.WithAttemptTimeout(timeout)` | 30 seconds | How long one attempt may take, from its request to the last byte of its answer |
+| `sendora.WithMaxRetries(retries)` | 2 | How many times a failed call is repeated; 0 turns retries off |
+| `sendora.WithHTTPClient(httpClient)` | The SDK's own | An `*http.Client` of yours, as "Proxies and your own http.Client" says |
+| `sendora.WithLogger(logger)` | None | A `*slog.Logger` that each retry is logged to, as "What the SDK logs and prints" says |
 
 Make one client for each key, and share it. A client is safe for use by many
 goroutines at once. Every client that the SDK makes shares one transport and
@@ -211,16 +211,16 @@ alone take. A body of one field is a struct too, such as
 
 An `Email` has these fields:
 
-| Field                      | What it holds                                                             |
-| -------------------------- | ------------------------------------------------------------------------- |
-| `From`                     | The sender, on a verified sending domain that the server may send from    |
-| `To`, `Cc`, `Bcc`          | The recipients, at most 50 in all                                         |
-| `Subject`, `Text`, `HTML`  | The content, with at least one of `Text` and `HTML`, which the API checks |
-| `Headers`                  | Headers of your own, such as `Reply-To`                                   |
-| `Attachments`              | Files, at most 20, in a message of at most 10 MB, counted after base64    |
-| `Tag`, `Metadata`          | Your own, which the log and the webhooks give back                        |
-| `StreamID`                 | The stream that it goes on, the default transactional stream when empty   |
-| `TrackOpens`, `TrackLinks` | Whether it is tracked, as "Sending" says; nil lets its stream decide      |
+| Field | What it holds |
+| --- | --- |
+| `From` | The sender, on a verified sending domain that the server may send from |
+| `To`, `Cc`, `Bcc` | The recipients, at most 50 in all |
+| `Subject`, `Text`, `HTML` | The content, with at least one of `Text` and `HTML`, which the API checks |
+| `Headers` | Headers of your own, such as `Reply-To` |
+| `Attachments` | Files, at most 20, in a message of at most 10 MB, counted after base64 |
+| `Tag`, `Metadata` | Your own, which the log and the webhooks give back |
+| `StreamID` | The stream that it goes on, the default transactional stream when empty |
+| `TrackOpens`, `TrackLinks` | Whether it is tracked, as "Sending" says; nil lets its stream decide |
 
 An address is a `sendora.Address`, with `Email` and an optional `Name`. The
 names in `Headers`, `Metadata` and `Substitutions` are your own. The SDK
@@ -238,7 +238,8 @@ expression.
 
 A string must be UTF-8. One that is not fails before any request, with an
 error that wraps `sendora.ErrInvalidArgument`. So does an id that is empty,
-`.` or `..`. The message names the field or the parameter, never its value.
+`.` or `..`, and `domains` as a received message's id. The message names the
+field or the parameter, and shows no value of yours.
 
 ### Answers
 
@@ -255,10 +256,10 @@ since a program that marshals an answer asks for its content.
 
 ## Sending
 
-| Call                                  | Returns                                                                       |
-| ------------------------------------- | ----------------------------------------------------------------------------- |
-| `client.Email.Send(ctx, email)`       | `*sendora.AcceptedEmail` with `MessageID`, `Status`, `SubmittedAt` and `Test` |
-| `client.Email.SendBatch(ctx, emails)` | `*sendora.BatchResult` with `Results`, one per message in order; 100 at most  |
+| Call | Returns |
+| --- | --- |
+| `client.Email.Send(ctx, email)` | `*sendora.AcceptedEmail` with `MessageID`, `Status`, `SubmittedAt` and `Test` |
+| `client.Email.SendBatch(ctx, emails)` | `*sendora.BatchResult` with `Results`, one per message in order; 100 at most |
 
 A `Status` of `sendora.AcceptedEmailStatusAccepted` means that the message
 is stored and queued for delivery. Delivery, deferral, bounce and complaint
@@ -323,16 +324,16 @@ for _, result := range batch.Results {
 
 ## Messages
 
-| Call                                                             | Returns                                                                                                           |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `client.Messages.Get(ctx, messageID)`                            | `*sendora.MessageDetail`: the message with its recipients, `Tracking`, its attachments described and its `Events` |
-| `client.Messages.Search(ctx, search)`                            | `*sendora.MessagePage` with `Messages` and `Next`, newest first                                                   |
-| `client.Messages.SearchAll(ctx, search)`                         | Every match, page by page, as an `iter.Seq2[*sendora.Message, error]`                                             |
-| `client.Inbound.Get(ctx, inboundMessageID)`                      | `*sendora.InboundMessageDetail`: envelope, addresses, headers, text, HTML, attachments described                  |
-| `client.Inbound.Search(ctx, search)`                             | `*sendora.InboundPage` of received mail with `Messages` and `Next`, newest first                                  |
-| `client.Inbound.SearchAll(ctx, search)`                          | Every received match, page by page, as an `iter.Seq2[*sendora.InboundMessage, error]`                             |
-| `client.Inbound.Raw(ctx, inboundMessageID)`                      | The raw message, `message/rfc822`, as a `[]byte`                                                                  |
-| `client.Inbound.Attachment(ctx, inboundMessageID, attachmentID)` | An attachment's content, as a `[]byte`                                                                            |
+| Call | Returns |
+| --- | --- |
+| `client.Messages.Get(ctx, messageID)` | `*sendora.MessageDetail`: the message with its recipients, `Tracking`, its attachments described and its `Events` |
+| `client.Messages.Search(ctx, search)` | `*sendora.MessagePage` with `Messages` and `Next`, newest first |
+| `client.Messages.SearchAll(ctx, search)` | Every match, page by page, as an `iter.Seq2[*sendora.Message, error]` |
+| `client.Inbound.Get(ctx, inboundMessageID)` | `*sendora.InboundMessageDetail`: envelope, addresses, headers, text, HTML, attachments described |
+| `client.Inbound.Search(ctx, search)` | `*sendora.InboundPage` of received mail with `Messages` and `Next`, newest first |
+| `client.Inbound.SearchAll(ctx, search)` | Every received match, page by page, as an `iter.Seq2[*sendora.InboundMessage, error]` |
+| `client.Inbound.Raw(ctx, inboundMessageID)` | The raw message, `message/rfc822`, as a `[]byte` |
+| `client.Inbound.Attachment(ctx, inboundMessageID, attachmentID)` | An attachment's content, as a `[]byte` |
 
 A search with nothing set, such as `sendora.MessageSearch{}`, matches
 everything.
@@ -344,13 +345,13 @@ Sendora and a TXT record that proves the claim. Mail is accepted once both
 are seen. A stream holds one domain, and the first account to verify a name
 holds it.
 
-| Call                                                 | Returns                                                                              |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `client.InboundDomains.Create(ctx, request)`         | `*sendora.InboundDomain` with `MX` and `TXT` to add                                  |
-| `client.InboundDomains.List(ctx)`                    | `*sendora.InboundDomainList` with `Domains`                                          |
-| `client.InboundDomains.Get(ctx, inboundDomainID)`    | One domain with the state of its records                                             |
+| Call | Returns |
+| --- | --- |
+| `client.InboundDomains.Create(ctx, request)` | `*sendora.InboundDomain` with `MX` and `TXT` to add |
+| `client.InboundDomains.List(ctx)` | `*sendora.InboundDomainList` with `Domains` |
+| `client.InboundDomains.Get(ctx, inboundDomainID)` | One domain with the state of its records |
 | `client.InboundDomains.Verify(ctx, inboundDomainID)` | `*sendora.VerifiedInboundDomain`, with a `sendora.RecordCheck` per record in `Check` |
-| `client.InboundDomains.Delete(ctx, inboundDomainID)` | Nothing; mail to it is refused from then on                                          |
+| `client.InboundDomains.Delete(ctx, inboundDomainID)` | Nothing; mail to it is refused from then on |
 
 `sendora.CreateInboundDomainRequest` sets `StreamID` and `Domain`. A
 `sendora.RecordCheck` is `RecordCheckOk`, `RecordCheckMissing`,
@@ -427,13 +428,13 @@ Its `TrackOpens` and `TrackLinks` show its tracking switches, which an
 administrator moves in the dashboard. Each call returns a stream as a
 `sendora.MessageStream`.
 
-| Call                                           | Returns                                                                                                                              |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `client.Streams.Create(ctx, request)`          | `*sendora.MessageStream`; a taken name is `stream_exists`, a second inbound stream `inbound_stream_exists`, both with `ExistingID()` |
-| `client.Streams.List(ctx)`                     | `*sendora.StreamList` with `Streams`, archived ones included                                                                         |
-| `client.Streams.Get(ctx, streamID)`            | One stream                                                                                                                           |
-| `client.Streams.Update(ctx, streamID, change)` | The updated stream                                                                                                                   |
-| `client.Streams.Archive(ctx, streamID)`        | The stream with `ArchivedAt`; it takes no new messages from then on                                                                  |
+| Call | Returns |
+| --- | --- |
+| `client.Streams.Create(ctx, request)` | `*sendora.MessageStream`; a taken name is `stream_exists`, a second inbound stream `inbound_stream_exists`, both with `ExistingID()` |
+| `client.Streams.List(ctx)` | `*sendora.StreamList` with `Streams`, archived ones included |
+| `client.Streams.Get(ctx, streamID)` | One stream |
+| `client.Streams.Update(ctx, streamID, change)` | The updated stream |
+| `client.Streams.Archive(ctx, streamID)` | The stream with `ArchivedAt`; it takes no new messages from then on |
 
 `sendora.CreateStreamRequest` sets `Kind`, a `sendora.StreamKind`, and
 `Name`. `sendora.UpdateStreamRequest` sets `Name`, and an inbound stream's
@@ -477,12 +478,12 @@ subject, the text and the HTML, escaped in the HTML. A key that the content
 names and an entry lacks fails with `substitution_missing`. A broadcast's
 `TrackOpens` and `TrackLinks` apply to every message, as a send's do.
 
-| Call                                         | Returns                                                                                                                |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `client.Broadcasts.Send(ctx, broadcast)`     | `*sendora.AcceptedBroadcast` with `BroadcastID`, `Total`, `Suppressed` and `Test`                                      |
-| `client.Broadcasts.Get(ctx, broadcastID)`    | `*sendora.BroadcastDetail` with `Status`, `Released`, `Failed`, `Opened`, `Clicked` and `Links`                        |
-| `client.Broadcasts.List(ctx, query)`         | `*sendora.BroadcastPage` with `Broadcasts` and `Next`, newest first; `sendora.BroadcastQuery` sets `Limit` and `After` |
-| `client.Broadcasts.Cancel(ctx, broadcastID)` | The cancelled `*sendora.Broadcast`; what had not left counts as failed                                                 |
+| Call | Returns |
+| --- | --- |
+| `client.Broadcasts.Send(ctx, broadcast)` | `*sendora.AcceptedBroadcast` with `BroadcastID`, `Total`, `Suppressed` and `Test` |
+| `client.Broadcasts.Get(ctx, broadcastID)` | `*sendora.BroadcastDetail` with `Status`, `Released`, `Failed`, `Opened`, `Clicked` and `Links` |
+| `client.Broadcasts.List(ctx, query)` | `*sendora.BroadcastPage` with `Broadcasts` and `Next`, newest first; `sendora.BroadcastQuery` sets `Limit` and `After` |
+| `client.Broadcasts.Cancel(ctx, broadcastID)` | The cancelled `*sendora.Broadcast`; what had not left counts as failed |
 
 `sendora.SendBroadcastRequest` has `Messages`, and the fields of an `Email`
 other than its recipients. A `sendora.BroadcastMessageEntry` has `To`, `Cc`
@@ -520,11 +521,11 @@ dashboard. An entry's `Reason` is `SuppressionReasonHardBounce`,
 `SuppressionReasonManual`. A send to one of them fails with
 `recipient_suppressed`.
 
-| Call                                       | Returns                                                                                                                    |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `client.Suppressions.List(ctx, query)`     | `*sendora.SuppressionPage` with `Suppressions` and `Next`; `sendora.SuppressionQuery` sets `StreamID`, `Limit` and `After` |
-| `client.Suppressions.ListAll(ctx, query)`  | Every entry, page by page                                                                                                  |
-| `client.Suppressions.Delete(ctx, request)` | Nothing; the address may be sent to again                                                                                  |
+| Call | Returns |
+| --- | --- |
+| `client.Suppressions.List(ctx, query)` | `*sendora.SuppressionPage` with `Suppressions` and `Next`; `sendora.SuppressionQuery` sets `StreamID`, `Limit` and `After` |
+| `client.Suppressions.ListAll(ctx, query)` | Every entry, page by page |
+| `client.Suppressions.Delete(ctx, request)` | Nothing; the address may be sent to again |
 
 Every sending stream has a list of its own. Without a `StreamID`, the calls
 mean the default transactional stream. A spam complaint or a recipient's own
@@ -547,12 +548,12 @@ These are the addresses that the server never tracks, on any of its
 streams. Mail to one still goes out, untracked, and its opens and clicks of
 mail already sent are not recorded.
 
-| Call                                          | Returns                                                                                                                 |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `client.TrackingOptOuts.List(ctx, query)`     | `*sendora.TrackingOptOutPage` with `TrackingOptOuts` and `Next`; `sendora.TrackingOptOutQuery` sets `Limit` and `After` |
-| `client.TrackingOptOuts.ListAll(ctx, query)`  | Every entry, page by page                                                                                               |
-| `client.TrackingOptOuts.Add(ctx, request)`    | The new `*sendora.TrackingOptOut`, or the entry that the address had                                                    |
-| `client.TrackingOptOuts.Delete(ctx, request)` | Nothing; `not_found` if the address is not listed                                                                       |
+| Call | Returns |
+| --- | --- |
+| `client.TrackingOptOuts.List(ctx, query)` | `*sendora.TrackingOptOutPage` with `TrackingOptOuts` and `Next`; `sendora.TrackingOptOutQuery` sets `Limit` and `After` |
+| `client.TrackingOptOuts.ListAll(ctx, query)` | Every entry, page by page |
+| `client.TrackingOptOuts.Add(ctx, request)` | The new `*sendora.TrackingOptOut`, or the entry that the address had |
+| `client.TrackingOptOuts.Delete(ctx, request)` | Nothing; `not_found` if the address is not listed |
 
 An entry's `Source` is `TrackingOptOutSourceManual`, or
 `TrackingOptOutSourceRecipient` if the recipient asked for it. Remove a
@@ -579,10 +580,10 @@ A server key with full access reads the keys of its own server. The
 key creates and revokes them, under `account.Servers.Tokens`, and so does a
 person, in the dashboard.
 
-| Call                              | Returns                                                   |
-| --------------------------------- | --------------------------------------------------------- |
-| `client.Tokens.List(ctx)`         | `*sendora.TokenList` with `Tokens`, revoked ones included |
-| `client.Tokens.Get(ctx, tokenID)` | One `*sendora.Token`, without its value                   |
+| Call | Returns |
+| --- | --- |
+| `client.Tokens.List(ctx)` | `*sendora.TokenList` with `Tokens`, revoked ones included |
+| `client.Tokens.Get(ctx, tokenID)` | One `*sendora.Token`, without its value |
 
 ## The server
 
@@ -605,8 +606,8 @@ limits on sending, with its `Limit`, `Used` and `ResetsAt`. Past it, mail to
 the account is refused for now, so senders retry. It is nil on a test
 server, and for an account whose plan includes no received mail.
 
-| Call                     | Returns                                                                                                                      |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Call | Returns |
+| --- | --- |
 | `client.Server.Get(ctx)` | `*sendora.OwnServer` with `Mode`, `Limits`, each with `Used` and `ResetsAt`, `InboundCap`, and `SendingDomains` to send from |
 
 ```go
@@ -630,17 +631,17 @@ creation. A webhook holds up to two secrets at a time, so a new one can be
 rolled in beside the old one. Every delivery is then signed with each, the
 newest first, and you delete the old secret once your receiver has switched.
 
-| Call                                                       | Returns                                                                                                          |
-| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `client.Webhooks.Create(ctx, request)`                     | `*sendora.CreatedWebhook` with its `Secret`, once                                                                |
-| `client.Webhooks.List(ctx)`                                | `*sendora.WebhookList` with `Webhooks`                                                                           |
-| `client.Webhooks.Get(ctx, webhookID)`                      | One `*sendora.Webhook`                                                                                           |
-| `client.Webhooks.Delete(ctx, webhookID)`                   | Nothing; pending deliveries are dropped                                                                          |
-| `client.Webhooks.ListDeliveries(ctx, webhookID, query)`    | `*sendora.DeliveryPage` with `Deliveries` and `Next`; `sendora.DeliveryQuery` sets `Status`, `Limit` and `After` |
-| `client.Webhooks.ListAllDeliveries(ctx, webhookID, query)` | Every delivery, page by page                                                                                     |
-| `client.Webhooks.Replay(ctx, webhookID, deliveryID)`       | The `*sendora.Delivery`, queued again                                                                            |
-| `client.Webhooks.CreateSecret(ctx, webhookID)`             | `*sendora.CreatedWebhookSecret`, a second secret with its `Secret` value, once                                   |
-| `client.Webhooks.DeleteSecret(ctx, webhookID, secretID)`   | Nothing; the webhook's last secret is refused                                                                    |
+| Call | Returns |
+| --- | --- |
+| `client.Webhooks.Create(ctx, request)` | `*sendora.CreatedWebhook` with its `Secret`, once |
+| `client.Webhooks.List(ctx)` | `*sendora.WebhookList` with `Webhooks` |
+| `client.Webhooks.Get(ctx, webhookID)` | One `*sendora.Webhook` |
+| `client.Webhooks.Delete(ctx, webhookID)` | Nothing; pending deliveries are dropped |
+| `client.Webhooks.ListDeliveries(ctx, webhookID, query)` | `*sendora.DeliveryPage` with `Deliveries` and `Next`; `sendora.DeliveryQuery` sets `Status`, `Limit` and `After` |
+| `client.Webhooks.ListAllDeliveries(ctx, webhookID, query)` | Every delivery, page by page |
+| `client.Webhooks.Replay(ctx, webhookID, deliveryID)` | The `*sendora.Delivery`, queued again |
+| `client.Webhooks.CreateSecret(ctx, webhookID)` | `*sendora.CreatedWebhookSecret`, a second secret with its `Secret` value, once |
+| `client.Webhooks.DeleteSecret(ctx, webhookID, secretID)` | Nothing; the webhook's last secret is refused |
 
 `sendora.CreateWebhookRequest` sets `URL`, the `Events` it takes, each a
 `sendora.WebhookEventName`, and a `StreamID` to hear only one stream. With
@@ -776,22 +777,22 @@ lost in your database instead.
   yours posts the signed examples of `sendoratest` to your handler, with no
   tunnel.
 
-| `event`               | Type                              |
-| --------------------- | --------------------------------- |
-| `delivered`           | `*sendora.DeliveredEvent`         |
-| `bounced`             | `*sendora.BouncedEvent`           |
-| `deferred`            | `*sendora.DeferredEvent`          |
-| `spam_complaint`      | `*sendora.SpamComplaintEvent`     |
-| `unsubscribed`        | `*sendora.UnsubscribedEvent`      |
-| `opened`              | `*sendora.OpenedEvent`            |
-| `clicked`             | `*sendora.ClickedEvent`           |
-| `tracking_opted_out`  | `*sendora.TrackingOptedOutEvent`  |
-| `cap_warning`         | `*sendora.CapWarningEvent`        |
-| `cap_reached`         | `*sendora.CapReachedEvent`        |
-| `inbound`             | `*sendora.InboundEvent`           |
+| `event` | Type |
+| --- | --- |
+| `delivered` | `*sendora.DeliveredEvent` |
+| `bounced` | `*sendora.BouncedEvent` |
+| `deferred` | `*sendora.DeferredEvent` |
+| `spam_complaint` | `*sendora.SpamComplaintEvent` |
+| `unsubscribed` | `*sendora.UnsubscribedEvent` |
+| `opened` | `*sendora.OpenedEvent` |
+| `clicked` | `*sendora.ClickedEvent` |
+| `tracking_opted_out` | `*sendora.TrackingOptedOutEvent` |
+| `cap_warning` | `*sendora.CapWarningEvent` |
+| `cap_reached` | `*sendora.CapReachedEvent` |
+| `inbound` | `*sendora.InboundEvent` |
 | `inbound_cap_warning` | `*sendora.InboundCapWarningEvent` |
 | `inbound_cap_reached` | `*sendora.InboundCapReachedEvent` |
-| any other             | `*sendora.UnknownEvent`           |
+| any other | `*sendora.UnknownEvent` |
 
 A type switch tells the events apart, and needs a `default` for the events
 that a newer release adds. Each type embeds `sendora.EventInfo`, with `ID`,
@@ -889,17 +890,17 @@ key, whose value is in the answer this once. A server holds up to ten live
 keys, so each system can have its own, and never falls below one. To
 rotate a key, create the new one, switch to it, and revoke the old one.
 
-| Call                                                    | Returns                                                                                       |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `account.Servers.Create(ctx, request)`                  | `*sendora.CreatedServer` with its first key as `Token`, once; a taken name is `server_exists` |
-| `account.Servers.List(ctx)`                             | `*sendora.ServerList` with `Servers`, oldest first                                            |
-| `account.Servers.Get(ctx, serverID)`                    | One `*sendora.Server`                                                                         |
-| `account.Servers.Update(ctx, serverID, request)`        | The server after the change; if one part is refused, nothing changes                          |
-| `account.Servers.Delete(ctx, serverID)`                 | Nothing; `server_in_flight` while its messages are still being delivered                      |
-| `account.Servers.Tokens.Create(ctx, serverID, request)` | `*sendora.CreatedToken` with its `Token` value, once; an eleventh live key is `token_limit`   |
-| `account.Servers.Tokens.List(ctx, serverID)`            | `*sendora.TokenList` with `Tokens`, revoked ones included                                     |
-| `account.Servers.Tokens.Get(ctx, serverID, tokenID)`    | One key, without its value                                                                    |
-| `account.Servers.Tokens.Revoke(ctx, serverID, tokenID)` | Nothing; the last live key is refused (`last_token`)                                          |
+| Call | Returns |
+| --- | --- |
+| `account.Servers.Create(ctx, request)` | `*sendora.CreatedServer` with its first key as `Token`, once; a taken name is `server_exists` |
+| `account.Servers.List(ctx)` | `*sendora.ServerList` with `Servers`, oldest first |
+| `account.Servers.Get(ctx, serverID)` | One `*sendora.Server` |
+| `account.Servers.Update(ctx, serverID, request)` | The server after the change; if one part is refused, nothing changes |
+| `account.Servers.Delete(ctx, serverID)` | Nothing; `server_in_flight` while its messages are still being delivered |
+| `account.Servers.Tokens.Create(ctx, serverID, request)` | `*sendora.CreatedToken` with its `Token` value, once; an eleventh live key is `token_limit` |
+| `account.Servers.Tokens.List(ctx, serverID)` | `*sendora.TokenList` with `Tokens`, revoked ones included |
+| `account.Servers.Tokens.Get(ctx, serverID, tokenID)` | One key, without its value |
+| `account.Servers.Tokens.Revoke(ctx, serverID, tokenID)` | Nothing; the last live key is refused (`last_token`) |
 
 A live key is one that is not revoked. A key's value is left out when the
 SDK prints or logs an answer, so a logged answer does not show it. Read it
@@ -940,14 +941,14 @@ nothing. A verified domain whose record goes missing keeps sending for 24
 hours while the account's administrators are told, and `FailingSince` says
 when that began.
 
-| Call                                             | Returns                                                                       |
-| ------------------------------------------------ | ----------------------------------------------------------------------------- |
-| `account.Domains.Create(ctx, request)`           | `*sendora.SendingDomain` with `ReturnPath` (CNAME) and `DKIM` (TXT) to add    |
-| `account.Domains.List(ctx)`                      | `*sendora.DomainList` with `Domains`                                          |
-| `account.Domains.Get(ctx, domainID)`             | One domain with the state of its records                                      |
-| `account.Domains.Update(ctx, domainID, request)` | The domain after the change                                                   |
-| `account.Domains.Verify(ctx, domainID)`          | `*sendora.VerifiedDomain`, with a `sendora.RecordCheck` per record in `Check` |
-| `account.Domains.Delete(ctx, domainID)`          | Nothing; mail from it is refused from then on                                 |
+| Call | Returns |
+| --- | --- |
+| `account.Domains.Create(ctx, request)` | `*sendora.SendingDomain` with `ReturnPath` (CNAME) and `DKIM` (TXT) to add |
+| `account.Domains.List(ctx)` | `*sendora.DomainList` with `Domains` |
+| `account.Domains.Get(ctx, domainID)` | One domain with the state of its records |
+| `account.Domains.Update(ctx, domainID, request)` | The domain after the change |
+| `account.Domains.Verify(ctx, domainID)` | `*sendora.VerifiedDomain`, with a `sendora.RecordCheck` per record in `Check` |
+| `account.Domains.Delete(ctx, domainID)` | Nothing; mail from it is refused from then on |
 
 ```go
 domain, err := account.Domains.Create(ctx, sendora.CreateDomainRequest{Domain: "example.se"})
@@ -1007,13 +1008,13 @@ subdomain of a verified sending domain, with one CNAME record to add. CAA
 records above it must let Let's Encrypt issue its certificate. A host whose
 records are not right within 7 days is removed.
 
-| Call                                                    | Returns                                                               |
-| ------------------------------------------------------- | --------------------------------------------------------------------- |
-| `account.TrackingDomains.Create(ctx, request)`          | `*sendora.TrackingDomain` with `CNAME` to add                         |
-| `account.TrackingDomains.List(ctx)`                     | `*sendora.TrackingDomainList` with `TrackingDomains`                  |
-| `account.TrackingDomains.Get(ctx, trackingDomainID)`    | One tracking domain with what the last check found                    |
+| Call | Returns |
+| --- | --- |
+| `account.TrackingDomains.Create(ctx, request)` | `*sendora.TrackingDomain` with `CNAME` to add |
+| `account.TrackingDomains.List(ctx)` | `*sendora.TrackingDomainList` with `TrackingDomains` |
+| `account.TrackingDomains.Get(ctx, trackingDomainID)` | One tracking domain with what the last check found |
 | `account.TrackingDomains.Verify(ctx, trackingDomainID)` | The tracking domain as it stands: `State`, `CNAME.Check`, `CAA.Check` |
-| `account.TrackingDomains.Delete(ctx, trackingDomainID)` | Nothing; new mail stops using it at once                              |
+| `account.TrackingDomains.Delete(ctx, trackingDomainID)` | Nothing; new mail stops using it at once |
 
 ```go
 tracking, err := account.TrackingDomains.Create(ctx, sendora.CreateTrackingDomainRequest{Host: "links.example.se"})
@@ -1030,10 +1031,10 @@ a pseudonym in the message log. The erasure is pending, and Sendora carries
 it out within a minute. Erasing an address again changes nothing more, and
 later mail to or from it is sent and received as before.
 
-| Call                                    | Returns                                                                                                |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `account.Erasures.Create(ctx, request)` | `*sendora.Erasure`, `ErasureStatusPending`                                                             |
-| `account.Erasures.Get(ctx, erasureID)`  | The erasure; once `ErasureStatusDone`, its `Pseudonym`, `Messages` and `ReceivedMessages`, for 30 days |
+| Call | Returns |
+| --- | --- |
+| `account.Erasures.Create(ctx, request)` | `*sendora.Erasure`, `ErasureStatusPending` |
+| `account.Erasures.Get(ctx, erasureID)` | The erasure; once `ErasureStatusDone`, its `Pseudonym`, `Messages` and `ReceivedMessages`, for 30 days |
 
 ```go
 erasure, err := account.Erasures.Create(ctx, sendora.CreateErasureRequest{Address: "anna@example.com"})
@@ -1129,72 +1130,72 @@ or a `*net.DNSError` in it.
 `sendora.ErrorCode` has a constant for each code, named after the code in
 Go's style, such as `sendora.ErrorCodeRateLimited` for `rate_limited`:
 
-| Code                              | Status | Meaning                                                                                                                                      |
-| --------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `invalid_request`                 | 400    | A field is wrong; `Issues()` says which.                                                                                                     |
-| `idempotency_key_required`        | 400    | A batch was sent without a key, which the SDK always sends.                                                                                  |
-| `unauthorized`                    | 401    | The key is missing, malformed or revoked.                                                                                                    |
-| `wrong_token_kind`                | 403    | A server key where an account key is needed, or the reverse; the message names the kind.                                                     |
-| `send_only_key`                   | 403    | The server key can only send, and the call needs one with full access.                                                                       |
-| `payment_required`                | 402    | An invoice is unpaid, payment is paused, or the account's plan does not include broadcasts.                                                  |
-| `account_paused`                  | 403    | Sendora has paused the account.                                                                                                              |
-| `account_not_active`              | 403    | The account is not approved to send, or not active for an inbound stream.                                                                    |
-| `tracking_unavailable`            | 403    | A message asked for tracking, and tracking is not open to the account.                                                                       |
-| `tracking_not_confirmed`          | 409    | A message asked for tracking before an administrator first switched it on in the dashboard.                                                  |
-| `spam_complaint_locked`           | 403    | Only support can lift a spam-complaint suppression.                                                                                          |
-| `unsubscribe_locked`              | 403    | Only support can lift a recipient's own unsubscribe.                                                                                         |
-| `not_found`                       | 404    | No such id on this server, or no such suppressed or not-tracked address.                                                                     |
-| `domain_exists`                   | 409    | The account already has the domain; `ExistingID()` names it.                                                                                 |
-| `unverified_domain_limit`         | 409    | The account has as many unverified domains as it may; `Max()` says how many.                                                                 |
-| `domain_reserved`                 | 400    | The name is Sendora's own, or a return-path host; no account can receive on it.                                                              |
-| `tracking_domain_exists`          | 409    | The account already has the host, or one on that sending domain; `ExistingID()` names it.                                                    |
-| `tracking_domain_limit`           | 409    | The account has as many tracking domains as it may.                                                                                          |
-| `tracking_host_is_sending_domain` | 422    | The host is a sending domain itself; choose a subdomain.                                                                                     |
-| `tracking_host_not_verified`      | 422    | The host is not under a verified sending domain of the account.                                                                              |
-| `tracking_host_taken`             | 409    | Another account holds the host.                                                                                                              |
-| `inbound_domain_exists`           | 409    | The stream already has a domain (`ExistingID()` names it), or another account holds the name verified.                                       |
-| `webhook_exists`                  | 409    | The server already has a webhook for that URL; `ExistingID()` names it.                                                                      |
-| `webhook_limit`                   | 409    | The server has as many webhooks as it may; `Max()` says how many.                                                                            |
-| `stream_exists`                   | 409    | The server already has a stream with that name; `ExistingID()` names it.                                                                     |
-| `inbound_stream_exists`           | 409    | The server already has a live inbound stream; `ExistingID()` names it.                                                                       |
-| `default_stream`                  | 409    | The default stream cannot be archived.                                                                                                       |
-| `last_token`                      | 409    | The only live key cannot be revoked.                                                                                                         |
-| `last_secret`                     | 409    | A webhook's only secret cannot be deleted.                                                                                                   |
-| `secret_limit`                    | 409    | The webhook already holds two secrets; `Max()` says how many.                                                                                |
-| `token_limit`                     | 409    | The server already holds ten live keys; `Max()` says how many.                                                                               |
-| `server_exists`                   | 409    | The account already has a server with that name.                                                                                             |
-| `server_limit`                    | 409    | The account has as many servers as it may; `Max()` says how many.                                                                            |
-| `server_reserved`                 | 409    | The server sends Sendora's own mail and cannot be renamed, locked to domains or removed.                                                     |
-| `server_in_flight`                | 409    | Messages of the server are still being delivered; delete it later.                                                                           |
-| `request_too_large`               | 413    | The body exceeds 10 MB, or 64 MB for a broadcast. Also the plain-text 413 of the API's proxy.                                                |
-| `domain_not_found`                | 422    | A name in `ChosenDomains` is no sending domain of the account; the message names it.                                                         |
-| `from_domain_not_allowed`         | 422    | The server is locked to chosen domains, and the From domain is not one of them.                                                              |
-| `from_domain_not_verified`        | 422    | The From domain is not a verified sending domain.                                                                                            |
-| `stream_not_found`                | 422    | `StreamID` names no stream of this server.                                                                                                   |
-| `stream_archived`                 | 422    | The stream is archived and takes no new messages.                                                                                            |
-| `stream_paused`                   | 422    | Sendora paused the stream after complaints; support resumes it.                                                                              |
-| `stream_not_sendable`             | 422    | An inbound stream receives mail; it takes no messages and has no list.                                                                       |
-| `stream_not_broadcast`            | 422    | A broadcast goes on a broadcast stream; this one is transactional.                                                                           |
-| `substitution_missing`            | 422    | The content names a `{{ key }}` that a message does not give; `Index()` and `Keys()` say which.                                              |
-| `broadcast_not_open`              | 409    | The broadcast is completed or cancelled; nothing is left to cancel.                                                                          |
-| `unsubscribe_placeholder_missing` | 422    | A broadcast message lacks `{{ unsubscribe_url }}` in a part.                                                                                 |
-| `list_unsubscribe_reserved`       | 422    | Sendora writes List-Unsubscribe on broadcast streams; leave it out.                                                                          |
-| `recipient_suppressed`            | 422    | Recipients on the suppression list; `SuppressedRecipients()` lists them.                                                                     |
-| `test_address_on_live_server`     | 422    | Addresses at simulator.sendora.se are for test servers; `Addresses()` lists them.                                                            |
-| `stream_kind_not_allowed`         | 422    | A test server has no inbound stream; receive on a live server.                                                                               |
-| `mode_immutable`                  | 400    | A server's mode is fixed at creation; create a new server for the other mode.                                                                |
-| `idempotency_key_mismatch`        | 422    | The key was used before with a different body.                                                                                               |
-| `content_expired`                 | 410    | The stream's `ContentRetentionDays` have passed; the message itself stays.                                                                   |
-| `content_unreadable`              | 409    | The received message's stored content cannot be opened; Sendora has been told.                                                               |
-| `rate_limited`                    | 429    | Per-minute limit; `RetryAfter()`, `Scope()`, `Limit()`. Also the plain-text 429 of the API's proxy, for too many requests at once.           |
-| `daily_cap_reached`               | 429    | The account's daily cap is used up; `Scope()`, `Cap()`, `Used()`, `ResetsAt()`.                                                              |
-| `monthly_cap_reached`             | 429    | The monthly cap is used up; `Scope()`, `Cap()`, `Used()`, `ResetsAt()`.                                                                      |
-| `sending_disabled`                | 503    | Sending is paused for everyone; `RetryAfter()`.                                                                                              |
-| `connection_failed`               | none   | The request did not reach the API, or its answer was lost or broke HTTP; `Unwrap()` returns the failure.                                     |
-| `timeout`                         | none   | An attempt took longer than its timeout.                                                                                                     |
-| `unexpected_response`             | any    | Any other answer without a JSON error body, such as a proxy's, or a signed webhook body that is no event. After a 2xx, the call took effect. |
-| `invalid_signature`               | none   | A webhook's signature is missing, malformed or wrong.                                                                                        |
-| `stale_signature`                 | none   | A webhook's signature is further from your clock than the tolerance.                                                                         |
+| Code | Status | Meaning |
+| --- | --- | --- |
+| `invalid_request` | 400 | A field is wrong; `Issues()` says which. |
+| `idempotency_key_required` | 400 | A batch was sent without a key, which the SDK always sends. |
+| `unauthorized` | 401 | The key is missing, malformed or revoked. |
+| `wrong_token_kind` | 403 | A server key where an account key is needed, or the reverse; the message names the kind. |
+| `send_only_key` | 403 | The server key can only send, and the call needs one with full access. |
+| `payment_required` | 402 | An invoice is unpaid, payment is paused, or the account's plan does not include broadcasts. |
+| `account_paused` | 403 | Sendora has paused the account. |
+| `account_not_active` | 403 | The account is not approved to send, or not active for an inbound stream. |
+| `tracking_unavailable` | 403 | A message asked for tracking, and tracking is not open to the account. |
+| `tracking_not_confirmed` | 409 | A message asked for tracking before an administrator first switched it on in the dashboard. |
+| `spam_complaint_locked` | 403 | Only support can lift a spam-complaint suppression. |
+| `unsubscribe_locked` | 403 | Only support can lift a recipient's own unsubscribe. |
+| `not_found` | 404 | No such id on this server, or no such suppressed or not-tracked address. |
+| `domain_exists` | 409 | The account already has the domain; `ExistingID()` names it. |
+| `unverified_domain_limit` | 409 | The account has as many unverified domains as it may; `Max()` says how many. |
+| `domain_reserved` | 400 | The name is Sendora's own, or a return-path host; no account can receive on it. |
+| `tracking_domain_exists` | 409 | The account already has the host, or one on that sending domain; `ExistingID()` names it. |
+| `tracking_domain_limit` | 409 | The account has as many tracking domains as it may. |
+| `tracking_host_is_sending_domain` | 422 | The host is a sending domain itself; choose a subdomain. |
+| `tracking_host_not_verified` | 422 | The host is not under a verified sending domain of the account. |
+| `tracking_host_taken` | 409 | Another account holds the host. |
+| `inbound_domain_exists` | 409 | The stream already has a domain (`ExistingID()` names it), or another account holds the name verified. |
+| `webhook_exists` | 409 | The server already has a webhook for that URL; `ExistingID()` names it. |
+| `webhook_limit` | 409 | The server has as many webhooks as it may; `Max()` says how many. |
+| `stream_exists` | 409 | The server already has a stream with that name; `ExistingID()` names it. |
+| `inbound_stream_exists` | 409 | The server already has a live inbound stream; `ExistingID()` names it. |
+| `default_stream` | 409 | The default stream cannot be archived. |
+| `last_token` | 409 | The only live key cannot be revoked. |
+| `last_secret` | 409 | A webhook's only secret cannot be deleted. |
+| `secret_limit` | 409 | The webhook already holds two secrets; `Max()` says how many. |
+| `token_limit` | 409 | The server already holds ten live keys; `Max()` says how many. |
+| `server_exists` | 409 | The account already has a server with that name. |
+| `server_limit` | 409 | The account has as many servers as it may; `Max()` says how many. |
+| `server_reserved` | 409 | The server sends Sendora's own mail and cannot be renamed, locked to domains or removed. |
+| `server_in_flight` | 409 | Messages of the server are still being delivered; delete it later. |
+| `request_too_large` | 413 | The body exceeds 10 MB, or 64 MB for a broadcast. Also the plain-text 413 of the API's proxy. |
+| `domain_not_found` | 422 | A name in `ChosenDomains` is no sending domain of the account; the message names it. |
+| `from_domain_not_allowed` | 422 | The server is locked to chosen domains, and the From domain is not one of them. |
+| `from_domain_not_verified` | 422 | The From domain is not a verified sending domain. |
+| `stream_not_found` | 422 | `StreamID` names no stream of this server. |
+| `stream_archived` | 422 | The stream is archived and takes no new messages. |
+| `stream_paused` | 422 | Sendora paused the stream after complaints; support resumes it. |
+| `stream_not_sendable` | 422 | An inbound stream receives mail; it takes no messages and has no list. |
+| `stream_not_broadcast` | 422 | A broadcast goes on a broadcast stream; this one is transactional. |
+| `substitution_missing` | 422 | The content names a `{{ key }}` that a message does not give; `Index()` and `Keys()` say which. |
+| `broadcast_not_open` | 409 | The broadcast is completed or cancelled; nothing is left to cancel. |
+| `unsubscribe_placeholder_missing` | 422 | A broadcast message lacks `{{ unsubscribe_url }}` in a part. |
+| `list_unsubscribe_reserved` | 422 | Sendora writes List-Unsubscribe on broadcast streams; leave it out. |
+| `recipient_suppressed` | 422 | Recipients on the suppression list; `SuppressedRecipients()` lists them. |
+| `test_address_on_live_server` | 422 | Addresses at simulator.sendora.se are for test servers; `Addresses()` lists them. |
+| `stream_kind_not_allowed` | 422 | A test server has no inbound stream; receive on a live server. |
+| `mode_immutable` | 400 | A server's mode is fixed at creation; create a new server for the other mode. |
+| `idempotency_key_mismatch` | 422 | The key was used before with a different body. |
+| `content_expired` | 410 | The stream's `ContentRetentionDays` have passed; the message itself stays. |
+| `content_unreadable` | 409 | The received message's stored content cannot be opened; Sendora has been told. |
+| `rate_limited` | 429 | Per-minute limit; `RetryAfter()`, `Scope()`, `Limit()`. Also the plain-text 429 of the API's proxy, for too many requests at once. |
+| `daily_cap_reached` | 429 | The account's daily cap is used up; `Scope()`, `Cap()`, `Used()`, `ResetsAt()`. |
+| `monthly_cap_reached` | 429 | The monthly cap is used up; `Scope()`, `Cap()`, `Used()`, `ResetsAt()`. |
+| `sending_disabled` | 503 | Sending is paused for everyone; `RetryAfter()`. |
+| `connection_failed` | none | The request did not reach the API, or its answer was lost or broke HTTP; `Unwrap()` returns the failure. |
+| `timeout` | none | An attempt took longer than its timeout. |
+| `unexpected_response` | any | Any other answer without a JSON error body, such as a proxy's, or a signed webhook body that is no event. After a 2xx, the call took effect. |
+| `invalid_signature` | none | A webhook's signature is missing, malformed or wrong. |
+| `stale_signature` | none | A webhook's signature is further from your clock than the tolerance. |
 
 Three more codes, `not_for_connections`, `read_only_connection` and
 `test_server_only`, reach only an app connected through Sendora's MCP
@@ -1210,9 +1211,9 @@ way, as on a certificate that fails verification. It is also false for
 Two kinds of failure are no `*sendora.Error`:
 
 - A mistake in your code fails before any request, with an error that wraps
-  `sendora.ErrInvalidArgument`. That covers a bad option, an empty id, a
-  string that is not UTF-8 and an idempotency key that breaks its rule. The
-  message names the parameter or the field, never its value.
+  `sendora.ErrInvalidArgument`. That covers a bad option or id, a string that
+  is not UTF-8 and an idempotency key that breaks its rule. The message names
+  the parameter or the field, and shows no value of yours.
 - A call that your context ends returns the context's own error, such as
   `context.DeadlineExceeded`, as it is. A send that it ended may still have
   reached the API.
@@ -1237,6 +1238,11 @@ default:
 ```
 
 A request can send a newer value too, as `sendora.StreamKind("newer_kind")`.
+
+A batch's result differs, since its `Status` decides its type. A new
+`Status` has no type, so `Email.SendBatch` fails with
+`unexpected_response`. The batch took effect, and a retry under the error's
+`IdempotencyKey()` sends nothing twice.
 
 A field newer than your release is skipped as the answer is read. Upgrade
 to read it. An error keeps the API's error whole in `JSON()`, and a refused
@@ -1535,14 +1541,14 @@ func TestAHardBounceIsRecorded(t *testing.T) {
 
 Each option of `EventJSON` changes one field, where the event has it:
 
-| Option                                 | What it changes                                                                                                  |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `sendoratest.WithRecipient(address)`   | `Recipient`, on each event about a message                                                                       |
-| `sendoratest.WithMessageID(id)`        | `MessageID`, on each event about a message                                                                       |
-| `sendoratest.WithMetadata(metadata)`   | `Metadata`, on each event about a message                                                                        |
-| `sendoratest.WithOccurredAt(occurred)` | `OccurredAt`, on each event about a message and on the four events of the caps                                   |
-| `sendoratest.WithSoftBounce()`         | `Details.Hard`, which it makes false on `bounced`                                                                |
-| `sendoratest.WithoutContent()`         | The `inbound` event's `Content`, which it leaves out, as a webhook whose `InboundContent` is `reference` gets it |
+| Option | What it changes |
+| --- | --- |
+| `sendoratest.WithRecipient(address)` | `Recipient`, on each event about a message |
+| `sendoratest.WithMessageID(id)` | `MessageID`, on each event about a message |
+| `sendoratest.WithMetadata(metadata)` | `Metadata`, on each event about a message |
+| `sendoratest.WithOccurredAt(occurred)` | `OccurredAt`, on each event about a message and on the four events of the caps |
+| `sendoratest.WithSoftBounce()` | `Details.Hard`, which it makes false on `bounced` |
+| `sendoratest.WithoutContent()` | The `inbound` event's `Content`, which it leaves out, as a webhook whose `InboundContent` is `reference` gets it |
 
 `sendoratest.Sign(body, secret, at)` returns the `Sendora-Signature` header
 alone, for a framework that is not `net/http`. The verifier refuses a time

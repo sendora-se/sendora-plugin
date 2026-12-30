@@ -73,10 +73,10 @@ in `metadata`, `headers` and `substitutions`, are sent as you wrote them.
 
 ## Sending
 
-| Call                                 | Answers                                                                |
-| ------------------------------------ | ---------------------------------------------------------------------- |
-| `sendora.email.send(**message)`      | `AcceptedEmail` with `message_id`, `status`, `submitted_at` and `test` |
-| `sendora.email.send_batch(messages)` | `BatchResult` with `results`, one per message in order                 |
+| Call | Answers |
+| --- | --- |
+| `sendora.email.send(**message)` | `AcceptedEmail` with `message_id`, `status`, `submitted_at` and `test` |
+| `sendora.email.send_batch(messages)` | `BatchResult` with `results`, one per message in order |
 
 `accepted` means the message is stored and on its way to the mail server;
 delivery, deferral, bounce and complaint arrive later as events on the
@@ -110,16 +110,16 @@ for result in batch.results:
 
 ## Messages
 
-| Call                                                            | Answers                                                                               |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `sendora.messages.get(message_id)`                              | The message with its recipients, `tracking`, its attachments described and its events |
-| `sendora.messages.search(**filters)`                            | `MessagePage` with `messages` and `next`, newest first                                |
-| `sendora.messages.search_all(**filters)`                        | Every match, page by page, as an iterator                                             |
-| `sendora.inbound.get(inbound_message_id)`                       | A received message: envelope, parties, headers, text, HTML, attachments described     |
-| `sendora.inbound.search(**filters)`                             | `InboundPage` of received mail, newest first                                          |
-| `sendora.inbound.search_all(**filters)`                         | Every received match, page by page, as an iterator                                    |
-| `sendora.inbound.raw(inbound_message_id)`                       | The raw message as `bytes`, `message/rfc822`                                          |
-| `sendora.inbound.attachment(inbound_message_id, attachment_id)` | An attachment's `bytes`                                                               |
+| Call | Answers |
+| --- | --- |
+| `sendora.messages.get(message_id)` | The message with its recipients, `tracking`, its attachments described and its events |
+| `sendora.messages.search(**filters)` | `MessagePage` with `messages` and `next`, newest first |
+| `sendora.messages.search_all(**filters)` | Every match, page by page, as an iterator |
+| `sendora.inbound.get(inbound_message_id)` | A received message: envelope, parties, headers, text, HTML, attachments described |
+| `sendora.inbound.search(**filters)` | `InboundPage` of received mail, newest first |
+| `sendora.inbound.search_all(**filters)` | Every received match, page by page, as an iterator |
+| `sendora.inbound.raw(inbound_message_id)` | The raw message as `bytes`, `message/rfc822` |
+| `sendora.inbound.attachment(inbound_message_id, attachment_id)` | An attachment's `bytes` |
 
 A stream can also receive on a domain of yours: every address on it,
 whatever the local part, lands on the stream. Claim it with the stream
@@ -128,13 +128,13 @@ TXT record that proves the claim, and mail is accepted once both are
 seen. A stream holds one domain, and the first account to verify a name
 holds it.
 
-| Call                                                  | Answers                                                                      |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `sendora.inbound_domains.create(stream_id=, domain=)` | The domain with `mx` and `txt` to add                                        |
-| `sendora.inbound_domains.list()`                      | `InboundDomainList` with `domains`                                           |
-| `sendora.inbound_domains.get(inbound_domain_id)`      | One domain with the state of its records                                     |
-| `sendora.inbound_domains.verify(inbound_domain_id)`   | The domain plus `check` per record: `ok`, `missing`, `mismatch`, `dns_error` |
-| `sendora.inbound_domains.delete(inbound_domain_id)`   | `None`; mail to it is refused from then on                                   |
+| Call | Answers |
+| --- | --- |
+| `sendora.inbound_domains.create(stream_id=, domain=)` | The domain with `mx` and `txt` to add |
+| `sendora.inbound_domains.list()` | `InboundDomainList` with `domains` |
+| `sendora.inbound_domains.get(inbound_domain_id)` | One domain with the state of its records |
+| `sendora.inbound_domains.verify(inbound_domain_id)` | The domain plus `check` per record: `ok`, `missing`, `mismatch`, `dns_error` |
+| `sendora.inbound_domains.delete(inbound_domain_id)` | `None`; mail to it is refused from then on |
 
 The filters of `messages.search` are `recipient`, a whole address or
 three characters or more of one, `stream_id`, `broadcast_id`, `tag`,
@@ -170,13 +170,13 @@ and broadcast ones, and one inbound stream, which receives mail at its
 suppression list of its own. Its `track_opens` and `track_links` show its
 tracking switches, which an administrator moves in the dashboard.
 
-| Call                                                                | Answers                                                                                                               |
-| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `sendora.streams.create(kind=, name=)`                              | The stream; a taken name is `stream_exists`, a second inbound stream `inbound_stream_exists`, both with `existing_id` |
-| `sendora.streams.list()`                                            | `StreamList` with `streams`, archived ones included                                                                   |
-| `sendora.streams.get(stream_id)`                                    | One stream                                                                                                            |
-| `sendora.streams.update(stream_id, name=, content_retention_days=)` | The updated stream; the days apply to an inbound stream                                                               |
-| `sendora.streams.archive(stream_id)`                                | The stream with `archived_at`; it takes no new messages from then on                                                  |
+| Call | Answers |
+| --- | --- |
+| `sendora.streams.create(kind=, name=)` | The stream; a taken name is `stream_exists`, a second inbound stream `inbound_stream_exists`, both with `existing_id` |
+| `sendora.streams.list()` | `StreamList` with `streams`, archived ones included |
+| `sendora.streams.get(stream_id)` | One stream |
+| `sendora.streams.update(stream_id, name=, content_retention_days=)` | The updated stream; the days apply to an inbound stream |
+| `sendora.streams.archive(stream_id)` | The stream with `archived_at`; it takes no new messages from then on |
 
 ```python
 stream = sendora.streams.create(kind="transactional", name="Aviseringar")
@@ -205,12 +205,12 @@ names that a message lacks raises `substitution_missing`.
 A broadcast's `track_opens` and `track_links` apply to every message, as a
 send's do.
 
-| Call                                      | Answers                                                                            |
-| ----------------------------------------- | ---------------------------------------------------------------------------------- |
-| `sendora.broadcasts.send(**broadcast)`    | `AcceptedBroadcast` with `broadcast_id`, `total`, `suppressed` and `test`          |
-| `sendora.broadcasts.get(broadcast_id)`    | The broadcast with `status`, `released`, `failed`, `opened`, `clicked` and `links` |
-| `sendora.broadcasts.list(limit=, after=)` | `BroadcastPage` with `broadcasts` and `next`, newest first                         |
-| `sendora.broadcasts.cancel(broadcast_id)` | The cancelled broadcast; what had not left counts as failed                        |
+| Call | Answers |
+| --- | --- |
+| `sendora.broadcasts.send(**broadcast)` | `AcceptedBroadcast` with `broadcast_id`, `total`, `suppressed` and `test` |
+| `sendora.broadcasts.get(broadcast_id)` | The broadcast with `status`, `released`, `failed`, `opened`, `clicked` and `links` |
+| `sendora.broadcasts.list(limit=, after=)` | `BroadcastPage` with `broadcasts` and `next`, newest first |
+| `sendora.broadcasts.cancel(broadcast_id)` | The cancelled broadcast; what had not left counts as failed |
 
 ```python
 accepted = sendora.broadcasts.send(
@@ -232,11 +232,11 @@ Addresses the server no longer sends to: hard bounces, spam complaints,
 unsubscribes and entries added by hand. A send to one of them raises
 `recipient_suppressed`.
 
-| Call                                                    | Answers                                          |
-| ------------------------------------------------------- | ------------------------------------------------ |
+| Call | Answers |
+| --- | --- |
 | `sendora.suppressions.list(stream_id=, limit=, after=)` | `SuppressionPage` with `suppressions` and `next` |
-| `sendora.suppressions.list_all(stream_id=)`             | Every entry, as an iterator                      |
-| `sendora.suppressions.delete(address=, stream_id=)`     | `None`; the address may be sent to again         |
+| `sendora.suppressions.list_all(stream_id=)` | Every entry, as an iterator |
+| `sendora.suppressions.delete(address=, stream_id=)` | `None`; the address may be sent to again |
 
 Every stream has a list of its own; without `stream_id` the calls mean
 the default transactional stream. A spam complaint or a recipient's own
@@ -254,12 +254,12 @@ Addresses the server never tracks, on any of its streams. Mail to one still
 goes out, untracked, and its opens and clicks of mail already sent are not
 recorded.
 
-| Call                                             | Answers                                                  |
-| ------------------------------------------------ | -------------------------------------------------------- |
+| Call | Answers |
+| --- | --- |
 | `sendora.tracking_opt_outs.list(limit=, after=)` | `TrackingOptOutPage` with `tracking_opt_outs` and `next` |
-| `sendora.tracking_opt_outs.list_all()`           | Every entry, as an iterator                              |
-| `sendora.tracking_opt_outs.add(address=)`        | `TrackingOptOut`, as it stands if the address was listed |
-| `sendora.tracking_opt_outs.delete(address=)`     | `None`; `not_found` if the address is not listed         |
+| `sendora.tracking_opt_outs.list_all()` | Every entry, as an iterator |
+| `sendora.tracking_opt_outs.add(address=)` | `TrackingOptOut`, as it stands if the address was listed |
+| `sendora.tracking_opt_outs.delete(address=)` | `None`; `not_found` if the address is not listed |
 
 An entry's `source` is `manual`, or `recipient` if the recipient asked for it.
 Remove a recipient's own entry only after new consent. An entry's `address` is
@@ -283,10 +283,10 @@ The server's own keys, read with any of them that has full access. The
 revokes them, under `account.servers.tokens`. So does a person, in the
 dashboard.
 
-| Call                           | Answers                                          |
-| ------------------------------ | ------------------------------------------------ |
-| `sendora.tokens.list()`        | `TokenList` with `tokens`, revoked ones included |
-| `sendora.tokens.get(token_id)` | One token, without its value                     |
+| Call | Answers |
+| --- | --- |
+| `sendora.tokens.list()` | `TokenList` with `tokens`, revoked ones included |
+| `sendora.tokens.get(token_id)` | One token, without its value |
 
 `sendora.tokens.create(name=)` and `sendora.tokens.revoke(token_id)` are
 deprecated, and go in the next major version. The API refuses both with
@@ -310,8 +310,8 @@ limits on sending, with its `limit`, `used` and `resets_at`. Past it,
 mail to the account is refused for now, so senders retry. It is `None` on
 a test server, and for an account whose plan includes no received mail.
 
-| Call                   | Answers                                                                                                                |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Call | Answers |
+| --- | --- |
 | `sendora.server.get()` | `OwnServer` with `mode`, `limits`, each with `used` and `resets_at`, `inbound_cap`, and `sending_domains` to send from |
 
 ```python
@@ -329,17 +329,17 @@ secrets, so a new one can be rolled in beside the old one: every delivery
 is then signed with each, the newest first, and the old secret is deleted
 once your receiver has switched.
 
-| Call                                                                   | Answers                                       |
-| ---------------------------------------------------------------------- | --------------------------------------------- |
-| `sendora.webhooks.create(url=, events=, stream_id=, inbound_content=)` | `CreatedWebhook` with its `secret`, once      |
-| `sendora.webhooks.list()`                                              | `WebhookList` with `webhooks`                 |
-| `sendora.webhooks.get(webhook_id)`                                     | One webhook                                   |
-| `sendora.webhooks.delete(webhook_id)`                                  | `None`; pending deliveries are dropped        |
-| `sendora.webhooks.deliveries(webhook_id, status=)`                     | `DeliveryPage` with `deliveries` and `next`   |
-| `sendora.webhooks.deliveries_all(webhook_id, status=)`                 | Every delivery, as an iterator                |
-| `sendora.webhooks.replay(webhook_id, delivery_id)`                     | The delivery, queued again                    |
-| `sendora.webhooks.create_secret(webhook_id)`                           | A second secret with its `secret` value, once |
-| `sendora.webhooks.delete_secret(webhook_id, secret_id)`                | `None`; the last live secret is refused       |
+| Call | Answers |
+| --- | --- |
+| `sendora.webhooks.create(url=, events=, stream_id=, inbound_content=)` | `CreatedWebhook` with its `secret`, once |
+| `sendora.webhooks.list()` | `WebhookList` with `webhooks` |
+| `sendora.webhooks.get(webhook_id)` | One webhook |
+| `sendora.webhooks.delete(webhook_id)` | `None`; pending deliveries are dropped |
+| `sendora.webhooks.deliveries(webhook_id, status=)` | `DeliveryPage` with `deliveries` and `next` |
+| `sendora.webhooks.deliveries_all(webhook_id, status=)` | Every delivery, as an iterator |
+| `sendora.webhooks.replay(webhook_id, delivery_id)` | The delivery, queued again |
+| `sendora.webhooks.create_secret(webhook_id)` | A second secret with its `secret` value, once |
+| `sendora.webhooks.delete_secret(webhook_id, secret_id)` | `None`; the last live secret is refused |
 
 Events: `delivered`, `bounced`, `deferred`, `spam_complaint` and
 `unsubscribed` about a message, with `message_id`, `stream_id`,
@@ -448,17 +448,17 @@ key, whose value is in the answer this once. A server holds up to ten
 live keys, so each system can have its own, and never falls below one.
 Rotation is create the new key, switch to it, revoke the old one.
 
-| Call                                                                                | Answers                                                                              |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Call | Answers |
+| --- | --- |
 | `account.servers.create(name=, mode=, sends_from=, chosen_domains=, token_access=)` | `CreatedServer` with its first key as `token`, once; a taken name is `server_exists` |
-| `account.servers.list()`                                                            | `ServerList` with `servers`, oldest first                                            |
-| `account.servers.get(server_id)`                                                    | One server                                                                           |
-| `account.servers.update(server_id, name=, sends_from=, chosen_domains=)`            | The server after the change; if one part is refused, nothing changes                 |
-| `account.servers.delete(server_id)`                                                 | `None`; `server_in_flight` while its messages are still being delivered              |
-| `account.servers.tokens.create(server_id, name=, access=)`                          | `CreatedToken` with its `token` value, once; an eleventh live key is `token_limit`   |
-| `account.servers.tokens.list(server_id)`                                            | `TokenList` with `tokens`, revoked ones included                                     |
-| `account.servers.tokens.get(server_id, token_id)`                                   | One key, without its value                                                           |
-| `account.servers.tokens.revoke(server_id, token_id)`                                | `None`; the last live key is refused (`last_token`)                                  |
+| `account.servers.list()` | `ServerList` with `servers`, oldest first |
+| `account.servers.get(server_id)` | One server |
+| `account.servers.update(server_id, name=, sends_from=, chosen_domains=)` | The server after the change; if one part is refused, nothing changes |
+| `account.servers.delete(server_id)` | `None`; `server_in_flight` while its messages are still being delivered |
+| `account.servers.tokens.create(server_id, name=, access=)` | `CreatedToken` with its `token` value, once; an eleventh live key is `token_limit` |
+| `account.servers.tokens.list(server_id)` | `TokenList` with `tokens`, revoked ones included |
+| `account.servers.tokens.get(server_id, token_id)` | One key, without its value |
+| `account.servers.tokens.revoke(server_id, token_id)` | `None`; the last live key is refused (`last_token`) |
 
 A key's value is kept out of the answer's `repr`, so a logged answer does
 not print it; read it from `.token`.
@@ -485,14 +485,14 @@ and a verified domain whose record goes missing keeps sending for 24 hours
 while the account's administrators are told, with `failing_since` saying
 when that began.
 
-| Call                                              | Answers                                                                      |
-| ------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `account.domains.create(domain=, require_tls=)`   | `SendingDomain` with `return_path` (CNAME) and `dkim` (TXT) to add           |
-| `account.domains.list()`                          | `DomainList` with `domains`                                                  |
-| `account.domains.get(domain_id)`                  | One domain with the state of its records                                     |
-| `account.domains.update(domain_id, require_tls=)` | The domain after the change                                                  |
-| `account.domains.verify(domain_id)`               | The domain plus `check` per record: `ok`, `missing`, `mismatch`, `dns_error` |
-| `account.domains.delete(domain_id)`               | `None`; mail from it is refused from then on                                 |
+| Call | Answers |
+| --- | --- |
+| `account.domains.create(domain=, require_tls=)` | `SendingDomain` with `return_path` (CNAME) and `dkim` (TXT) to add |
+| `account.domains.list()` | `DomainList` with `domains` |
+| `account.domains.get(domain_id)` | One domain with the state of its records |
+| `account.domains.update(domain_id, require_tls=)` | The domain after the change |
+| `account.domains.verify(domain_id)` | The domain plus `check` per record: `ok`, `missing`, `mismatch`, `dns_error` |
+| `account.domains.delete(domain_id)` | `None`; mail from it is refused from then on |
 
 ```python
 domain = account.domains.create(domain="example.se")
@@ -541,13 +541,13 @@ subdomain of a verified sending domain, with one CNAME record to add. CAA
 records above it must let Let's Encrypt issue its certificate. A host whose
 records are not right within 7 days goes.
 
-| Call                                                  | Answers                                                               |
-| ----------------------------------------------------- | --------------------------------------------------------------------- |
-| `account.tracking_domains.create(host=)`              | `TrackingDomain` with `cname` to add                                  |
-| `account.tracking_domains.list()`                     | `TrackingDomainList` with `tracking_domains`                          |
-| `account.tracking_domains.get(tracking_domain_id)`    | One tracking domain with what the last check found                    |
+| Call | Answers |
+| --- | --- |
+| `account.tracking_domains.create(host=)` | `TrackingDomain` with `cname` to add |
+| `account.tracking_domains.list()` | `TrackingDomainList` with `tracking_domains` |
+| `account.tracking_domains.get(tracking_domain_id)` | One tracking domain with what the last check found |
 | `account.tracking_domains.verify(tracking_domain_id)` | The tracking domain as it stands: `state`, `cname.check`, `caa.check` |
-| `account.tracking_domains.delete(tracking_domain_id)` | `None`; new mail stops using it at once                               |
+| `account.tracking_domains.delete(tracking_domain_id)` | `None`; new mail stops using it at once |
 
 ```python
 tracking = account.tracking_domains.create(host="links.example.se")
@@ -562,10 +562,10 @@ address becomes a pseudonym in the message log. The erasure answers
 again changes nothing more, and later mail to or from it is sent and
 received as before.
 
-| Call                                | Answers                                                                                    |
-| ----------------------------------- | ------------------------------------------------------------------------------------------ |
-| `account.erasures.create(address=)` | `Erasure`, `pending`                                                                       |
-| `account.erasures.get(erasure_id)`  | The erasure; once `done`, its `pseudonym`, `messages` and `received_messages`, for 30 days |
+| Call | Answers |
+| --- | --- |
+| `account.erasures.create(address=)` | `Erasure`, `pending` |
+| `account.erasures.get(erasure_id)` | The erasure; once `done`, its `pseudonym`, `messages` and `received_messages`, for 30 days |
 
 ```python
 erasure = account.erasures.create(address="anna@example.com")
@@ -580,24 +580,25 @@ account's routes, or an account key on a server's.
 Every failed call raises a `SendoraError`, whose class says what happened
 and whose `code` says why:
 
-| Class                      | When                                                       |
-| -------------------------- | ---------------------------------------------------------- |
-| `APIConnectionError`       | No answer: `connection_failed`                             |
-| `APITimeoutError`          | A step took longer than `timeout`: `timeout`               |
-| `BadRequestError`          | 400                                                        |
-| `AuthenticationError`      | 401                                                        |
-| `PermissionDeniedError`    | 403                                                        |
-| `NotFoundError`            | 404                                                        |
-| `ConflictError`            | 409                                                        |
-| `UnprocessableEntityError` | 422                                                        |
-| `RateLimitError`           | 429, `rate_limited` and a used-up cap alike                |
-| `InternalServerError`      | 500 or more                                                |
-| `APIStatusError`           | Any other status, and the base of the classes for a status |
-| `ResponseValidationError`  | An answer the SDK could not read; the call took effect     |
+| Class | When |
+| --- | --- |
+| `APIConnectionError` | No answer: `connection_failed` |
+| `APITimeoutError` | A step took longer than `timeout`: `timeout` |
+| `BadRequestError` | 400 |
+| `AuthenticationError` | 401 |
+| `PermissionDeniedError` | 403 |
+| `NotFoundError` | 404 |
+| `ConflictError` | 409 |
+| `UnprocessableEntityError` | 422 |
+| `RateLimitError` | 429, `rate_limited` and a used-up cap alike |
+| `InternalServerError` | 500 or more |
+| `APIStatusError` | Any other status, and the base of the classes for a status |
+| `ResponseValidationError` | An answer the SDK could not read; the call took effect |
 | `WebhookVerificationError` | `verify_webhook`: `invalid_signature` or `stale_signature` |
 
 A path id that is empty, `.` or `..` raises `ValueError` before any
-request, since the URL would reach another route.
+request, since the URL would reach another route. So does `domains` as a
+received message's id.
 
 ```python
 from sendora import RateLimitError, SendoraError
@@ -612,72 +613,72 @@ except SendoraError as error:
     print([(entry.address, entry.reason) for entry in error.suppressed])
 ```
 
-| Code                              | Status | Meaning                                                                                               |
-| --------------------------------- | ------ | ----------------------------------------------------------------------------------------------------- |
-| `invalid_request`                 | 400    | A field is wrong; `issues` says which.                                                                |
-| `idempotency_key_required`        | 400    | A batch was sent without a key.                                                                       |
-| `unauthorized`                    | 401    | The key is missing, malformed or revoked.                                                             |
-| `wrong_token_kind`                | 403    | A server key where an account key is needed, or the reverse; `message` names the kind.                |
-| `send_only_key`                   | 403    | The server key can only send, and the call needs one with full access.                                |
-| `payment_required`                | 402    | An invoice is unpaid, payment is paused, or the account's plan does not include broadcasts.           |
-| `account_paused`                  | 403    | Sendora has paused the account.                                                                       |
-| `account_not_active`              | 403    | The account is not approved to send, or not active for an inbound stream.                             |
-| `tracking_unavailable`            | 403    | A message asked for tracking, and tracking is not open to the account.                                |
-| `tracking_not_confirmed`          | 409    | A message asked for tracking before an administrator first switched it on in the dashboard.           |
-| `spam_complaint_locked`           | 403    | Only support can lift a spam-complaint suppression.                                                   |
-| `unsubscribe_locked`              | 403    | Only support can lift a recipient's own unsubscribe.                                                  |
-| `not_found`                       | 404    | No such id on this server, or no such suppressed or not-tracked address.                              |
-| `domain_exists`                   | 409    | The account already has the domain; `existing_id` names it.                                           |
-| `unverified_domain_limit`         | 409    | The account has as many unverified domains as it may; `max` says how many.                            |
-| `domain_reserved`                 | 400    | The name is Sendora's own; no account can receive on it.                                              |
-| `tracking_domain_exists`          | 409    | The account already has the host, or one on that sending domain; `existing_id` names it.              |
-| `tracking_domain_limit`           | 409    | The account has as many tracking domains as it may.                                                   |
-| `tracking_host_is_sending_domain` | 422    | The host is a sending domain itself; choose a subdomain.                                              |
-| `tracking_host_not_verified`      | 422    | The host is not under a verified sending domain of the account.                                       |
-| `tracking_host_taken`             | 409    | Another account holds the host.                                                                       |
-| `inbound_domain_exists`           | 409    | The stream already has a domain (`existing_id` names it), or another account holds the name verified. |
-| `webhook_exists`                  | 409    | The server already has a webhook for that URL; `existing_id` names it.                                |
-| `webhook_limit`                   | 409    | The server has as many webhooks as it may; `max` says how many.                                       |
-| `stream_exists`                   | 409    | The server already has a stream with that name; `existing_id` names it.                               |
-| `inbound_stream_exists`           | 409    | The server already has a live inbound stream; `existing_id` names it.                                 |
-| `default_stream`                  | 409    | The default stream cannot be archived.                                                                |
-| `last_token`                      | 409    | The only live key cannot be revoked.                                                                  |
-| `last_secret`                     | 409    | The only live secret of a webhook cannot be deleted.                                                  |
-| `secret_limit`                    | 409    | The webhook already holds two live secrets; `max` says how many.                                      |
-| `token_limit`                     | 409    | The server already holds ten live keys; `max` says how many.                                          |
-| `server_exists`                   | 409    | The account already has a server with that name.                                                      |
-| `server_limit`                    | 409    | The account has as many servers as it may; `max` says how many.                                       |
-| `server_reserved`                 | 409    | The server sends Sendora's own mail and cannot be renamed, locked to domains or removed.              |
-| `server_in_flight`                | 409    | Messages of the server are still being delivered; delete it later.                                    |
-| `request_too_large`               | 413    | The body exceeds 10 MB, or 64 MB for a broadcast.                                                     |
-| `domain_not_found`                | 422    | A name in `chosen_domains` is no sending domain of the account; the message names it.                 |
-| `from_domain_not_allowed`         | 422    | The server is locked to chosen domains, and the From domain is not one of them.                       |
-| `from_domain_not_verified`        | 422    | The From domain is not a verified sending domain.                                                     |
-| `stream_not_found`                | 422    | `stream_id` names no stream of this server.                                                           |
-| `stream_archived`                 | 422    | The stream is archived and takes no new messages.                                                     |
-| `stream_paused`                   | 422    | Sendora paused the stream after complaints; support resumes it.                                       |
-| `stream_not_sendable`             | 422    | An inbound stream receives mail; it takes no messages and has no list.                                |
-| `stream_not_broadcast`            | 422    | A broadcast goes on a broadcast stream; this one is transactional.                                    |
-| `substitution_missing`            | 422    | The content names a `{{ key }}` a message does not give; `index` and `keys` say which.                |
-| `broadcast_not_open`              | 409    | The broadcast is completed or cancelled; nothing is left to cancel.                                   |
-| `unsubscribe_placeholder_missing` | 422    | A broadcast message lacks `{{ unsubscribe_url }}` in a part.                                          |
-| `list_unsubscribe_reserved`       | 422    | Sendora writes List-Unsubscribe on broadcast streams; leave it out.                                   |
-| `recipient_suppressed`            | 422    | Recipients on the suppression list; `suppressed` lists them.                                          |
-| `test_address_on_live_server`     | 422    | Addresses at simulator.sendora.se are for test servers; `addresses` lists them.                       |
-| `stream_kind_not_allowed`         | 422    | A test server has no inbound stream; receive on a live server.                                        |
-| `mode_immutable`                  | 400    | A server's mode is fixed at creation; create a new server for the other mode.                         |
-| `idempotency_key_mismatch`        | 422    | The key was used before with a different body.                                                        |
-| `content_expired`                 | 410    | The received message's content window has passed; the message itself stays.                           |
-| `content_unreadable`              | 409    | The received message's stored content cannot be opened; Sendora has been told.                        |
-| `rate_limited`                    | 429    | Per-minute limit; `retry_after`, `scope`, `limit`. From the edge, too many requests at once.          |
-| `daily_cap_reached`               | 429    | The account's daily cap is used up; `scope`, `cap`, `used`, `resets_at`.                              |
-| `monthly_cap_reached`             | 429    | The monthly cap is used up; `scope`, `cap`, `used`, `resets_at`.                                      |
-| `sending_disabled`                | 503    | Sending is paused for everyone; `retry_after`.                                                        |
-| `connection_failed`               | none   | The request did not reach the API, or its answer was lost; `__cause__` says why.                      |
-| `timeout`                         | none   | A step of the request took longer than `timeout`.                                                     |
-| `unexpected_response`             | any    | An answer without a JSON error body, such as from a proxy.                                            |
-| `invalid_signature`               | none   | A webhook's signature is missing, malformed or wrong.                                                 |
-| `stale_signature`                 | none   | A webhook's signature is older than the tolerance.                                                    |
+| Code | Status | Meaning |
+| --- | --- | --- |
+| `invalid_request` | 400 | A field is wrong; `issues` says which. |
+| `idempotency_key_required` | 400 | A batch was sent without a key. |
+| `unauthorized` | 401 | The key is missing, malformed or revoked. |
+| `wrong_token_kind` | 403 | A server key where an account key is needed, or the reverse; `message` names the kind. |
+| `send_only_key` | 403 | The server key can only send, and the call needs one with full access. |
+| `payment_required` | 402 | An invoice is unpaid, payment is paused, or the account's plan does not include broadcasts. |
+| `account_paused` | 403 | Sendora has paused the account. |
+| `account_not_active` | 403 | The account is not approved to send, or not active for an inbound stream. |
+| `tracking_unavailable` | 403 | A message asked for tracking, and tracking is not open to the account. |
+| `tracking_not_confirmed` | 409 | A message asked for tracking before an administrator first switched it on in the dashboard. |
+| `spam_complaint_locked` | 403 | Only support can lift a spam-complaint suppression. |
+| `unsubscribe_locked` | 403 | Only support can lift a recipient's own unsubscribe. |
+| `not_found` | 404 | No such id on this server, or no such suppressed or not-tracked address. |
+| `domain_exists` | 409 | The account already has the domain; `existing_id` names it. |
+| `unverified_domain_limit` | 409 | The account has as many unverified domains as it may; `max` says how many. |
+| `domain_reserved` | 400 | The name is Sendora's own; no account can receive on it. |
+| `tracking_domain_exists` | 409 | The account already has the host, or one on that sending domain; `existing_id` names it. |
+| `tracking_domain_limit` | 409 | The account has as many tracking domains as it may. |
+| `tracking_host_is_sending_domain` | 422 | The host is a sending domain itself; choose a subdomain. |
+| `tracking_host_not_verified` | 422 | The host is not under a verified sending domain of the account. |
+| `tracking_host_taken` | 409 | Another account holds the host. |
+| `inbound_domain_exists` | 409 | The stream already has a domain (`existing_id` names it), or another account holds the name verified. |
+| `webhook_exists` | 409 | The server already has a webhook for that URL; `existing_id` names it. |
+| `webhook_limit` | 409 | The server has as many webhooks as it may; `max` says how many. |
+| `stream_exists` | 409 | The server already has a stream with that name; `existing_id` names it. |
+| `inbound_stream_exists` | 409 | The server already has a live inbound stream; `existing_id` names it. |
+| `default_stream` | 409 | The default stream cannot be archived. |
+| `last_token` | 409 | The only live key cannot be revoked. |
+| `last_secret` | 409 | The only live secret of a webhook cannot be deleted. |
+| `secret_limit` | 409 | The webhook already holds two live secrets; `max` says how many. |
+| `token_limit` | 409 | The server already holds ten live keys; `max` says how many. |
+| `server_exists` | 409 | The account already has a server with that name. |
+| `server_limit` | 409 | The account has as many servers as it may; `max` says how many. |
+| `server_reserved` | 409 | The server sends Sendora's own mail and cannot be renamed, locked to domains or removed. |
+| `server_in_flight` | 409 | Messages of the server are still being delivered; delete it later. |
+| `request_too_large` | 413 | The body exceeds 10 MB, or 64 MB for a broadcast. |
+| `domain_not_found` | 422 | A name in `chosen_domains` is no sending domain of the account; the message names it. |
+| `from_domain_not_allowed` | 422 | The server is locked to chosen domains, and the From domain is not one of them. |
+| `from_domain_not_verified` | 422 | The From domain is not a verified sending domain. |
+| `stream_not_found` | 422 | `stream_id` names no stream of this server. |
+| `stream_archived` | 422 | The stream is archived and takes no new messages. |
+| `stream_paused` | 422 | Sendora paused the stream after complaints; support resumes it. |
+| `stream_not_sendable` | 422 | An inbound stream receives mail; it takes no messages and has no list. |
+| `stream_not_broadcast` | 422 | A broadcast goes on a broadcast stream; this one is transactional. |
+| `substitution_missing` | 422 | The content names a `{{ key }}` a message does not give; `index` and `keys` say which. |
+| `broadcast_not_open` | 409 | The broadcast is completed or cancelled; nothing is left to cancel. |
+| `unsubscribe_placeholder_missing` | 422 | A broadcast message lacks `{{ unsubscribe_url }}` in a part. |
+| `list_unsubscribe_reserved` | 422 | Sendora writes List-Unsubscribe on broadcast streams; leave it out. |
+| `recipient_suppressed` | 422 | Recipients on the suppression list; `suppressed` lists them. |
+| `test_address_on_live_server` | 422 | Addresses at simulator.sendora.se are for test servers; `addresses` lists them. |
+| `stream_kind_not_allowed` | 422 | A test server has no inbound stream; receive on a live server. |
+| `mode_immutable` | 400 | A server's mode is fixed at creation; create a new server for the other mode. |
+| `idempotency_key_mismatch` | 422 | The key was used before with a different body. |
+| `content_expired` | 410 | The received message's content window has passed; the message itself stays. |
+| `content_unreadable` | 409 | The received message's stored content cannot be opened; Sendora has been told. |
+| `rate_limited` | 429 | Per-minute limit; `retry_after`, `scope`, `limit`. From the edge, too many requests at once. |
+| `daily_cap_reached` | 429 | The account's daily cap is used up; `scope`, `cap`, `used`, `resets_at`. |
+| `monthly_cap_reached` | 429 | The monthly cap is used up; `scope`, `cap`, `used`, `resets_at`. |
+| `sending_disabled` | 503 | Sending is paused for everyone; `retry_after`. |
+| `connection_failed` | none | The request did not reach the API, or its answer was lost; `__cause__` says why. |
+| `timeout` | none | A step of the request took longer than `timeout`. |
+| `unexpected_response` | any | An answer without a JSON error body, such as from a proxy. |
+| `invalid_signature` | none | A webhook's signature is missing, malformed or wrong. |
+| `stale_signature` | none | A webhook's signature is older than the tolerance. |
 
 Three more codes, `not_for_connections`, `read_only_connection` and
 `test_server_only`, reach only an app connected through Sendora's MCP
@@ -695,10 +696,18 @@ chosen by the status.
 The API may add a value to a set the SDK knows, such as a recipient
 status, before your release does. The SDK hands it over as its string
 rather than failing the call, so a `match` or an `if` chain over such a
-field keeps a `case _:` or an `else`, and never `assert_never`. A field
-newer than your release is not an attribute yet, but every answer keeps
-what the API sent: `answer.to_dict()` answers it as it came, with the
-API's camelCase keys, and `answer.to_json()` its text.
+field keeps a `case _:` or an `else`, and never `assert_never`. Two
+fields differ:
+
+- An error's `scope` that the release does not know is `None`.
+- A batch's result is read as one of two classes by its `status`. A new
+  `status` has no class, so `email.send_batch` raises
+  `ResponseValidationError`. The batch took effect, and a retry under the
+  error's `idempotency_key` sends nothing twice.
+
+A field newer than your release is not an attribute yet, but every answer
+keeps what the API sent: `answer.to_dict()` answers it as it came, with
+the API's camelCase keys, and `answer.to_json()` its text.
 
 ## Retries and timeouts
 
