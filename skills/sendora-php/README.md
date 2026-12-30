@@ -999,6 +999,7 @@ message maps to a send this way:
 | The envelope's recipients, each placed by the To, Cc and Bcc headers | `to`, `cc`, `bcc` |
 | The subject, and the text and HTML bodies | `subject`, `text`, `html` |
 | Attachments, and inline parts with their content id | `attachments` |
+| The parts of a body that you set with `setBody()` | `text`, `html` and `attachments` |
 | `Reply-To`, `In-Reply-To`, `References`, the two unsubscribe headers and other `X-` headers | `headers`, the first of each name |
 | `X-Sendora-Tag`, or else `TagHeader` | `tag`; two different tags fail the send |
 | `MetadataHeader` and `X-Sendora-Metadata-<key>` | `metadata`, `X-Sendora-Metadata-` winning a tie |
@@ -1014,6 +1015,13 @@ message maps to a send this way:
   `text/plain; charset=iso-8859-1`, and no other parameter. To send a
   calendar invitation, attach the file as `text/calendar`. Sendora adds the
   method that stands in the file, such as `METHOD:REQUEST`.
+- A body that you build of parts, with `setBody()`, goes as it does over
+  SMTP. Its `text/plain` and `text/html` parts are the text and the HTML,
+  and every other part is an attachment. So a `text/calendar` part beside
+  the text, as in Symfony's own example of an invitation, arrives as
+  `invite.ics`. A file from `attach()` goes too, which Symfony leaves out
+  over SMTP. A part that is neither text nor a file, such as S/MIME's,
+  fails the send, since Sendora writes each email itself.
 - The two tracking headers switch tracking on or off for the message,
   whatever its stream's switches say, as `email->send()`'s `trackOpens`
   and `trackLinks` do. Their values ignore case. An empty value fails the
@@ -1023,10 +1031,15 @@ message maps to a send this way:
   Symfony 8.2 on. Where it says `true`, the stream's switches decide, so it
   never fails the send. Sendora's two headers win over it. If your app has
   an `X-Track` of its own in another form, that one goes to `headers`.
-- The envelope decides who gets the message, as over SMTP. A recipient
-  that a listener adds, such as Symfony's `EnvelopeListener` redirecting
-  a staging app's mail, goes to `to`. A Cc or Bcc address that the
-  envelope lacks gets nothing.
+- The envelope decides who gets the message, as over SMTP. A Cc or Bcc
+  address that the envelope lacks gets nothing.
+- A recipient that no header names goes to `bcc`, so that nobody else sees
+  it. A `bcc()` address in an email that Symfony has signed is one, since
+  signing removes the header.
+- A send needs a `to`. If Symfony's `EnvelopeListener` redirects a staging
+  app's mail, the first address that it sets goes there. A signed email
+  that is redirected to several addresses fails the send, since one of them
+  could be a hidden copy.
 - After a send, the sent message's `getMessageId()` is Sendora's message
   id, the one the log and the webhooks use. Symfony's `SentMessageEvent`
   carries it.
