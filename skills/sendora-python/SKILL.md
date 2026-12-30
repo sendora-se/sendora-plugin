@@ -107,6 +107,13 @@ every error code and every event is in it.
   `account.domains.update(domain_id, ...)`. An email that the receiving
   server cannot take over TLS then bounces with `5.7.10`, and its address
   is not suppressed. Never set it without asking the user.
+- To rotate a domain's DKIM key, call
+  `account.domains.create_new_dkim_key(domain_id)` and add the TXT record in
+  `new_dkim`. Add it beside the old record, never in its place: the old key
+  signs until Sendora finds the new record. Remove an old record in
+  `old_dkim` only after its `keep_until`.
+  `account.domains.delete_new_dkim_key(domain_id)` drops a new key whose
+  record never comes.
 - A person who asks to be forgotten is erased with the account key:
   `account.erasures.create(address=...)` answers a pending erasure, and
   `account.erasures.get(erasure_id)` shows it `done` within a minute. It

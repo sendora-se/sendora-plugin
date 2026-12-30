@@ -948,6 +948,8 @@ when that began.
 | `account.Domains.Get(ctx, domainID)` | One domain with the state of its records |
 | `account.Domains.Update(ctx, domainID, request)` | The domain after the change |
 | `account.Domains.Verify(ctx, domainID)` | `*sendora.VerifiedDomain`, with a `sendora.RecordCheck` per record in `Check` |
+| `account.Domains.CreateNewDKIMKey(ctx, domainID)` | The domain with `NewDKIM`, the TXT record to add for its new DKIM key |
+| `account.Domains.DeleteNewDKIMKey(ctx, domainID)` | Nothing; the new key is gone, and the one that signs goes on signing |
 | `account.Domains.Delete(ctx, domainID)` | Nothing; mail from it is refused from then on |
 
 ```go
@@ -976,6 +978,29 @@ key or stream sends it. An email that the receiving server cannot take over
 TLS bounces after about two hours, with the code `550` and the status
 `5.7.10`. The bounce suppresses no address. TLS protects an email on its way
 to that server, not in the recipient's mailbox.
+
+To rotate the DKIM key that signs a domain's mail, create a new key and add
+its record:
+
+```go
+rotating, err := account.Domains.CreateNewDKIMKey(ctx, domainID)
+if err != nil {
+	return err
+}
+if record := rotating.NewDKIM; record != nil {
+	fmt.Println(record.Type, record.Host, record.Value)
+}
+```
+
+Leave the old record in place, since the old key signs until Sendora finds
+the new record. Sendora looks for it at least once an hour, and at each
+`Verify`. Then the new key signs and stands in `DKIM`, and `NewDKIM` is nil.
+`OldDKIM` lists the old record with `KeepUntil`: remove the record after that
+time. Its `Records()` returns a slice, and `sendora.NewOldDKIMRecords(...)`
+makes such a list for a test.
+
+If the new record never comes, drop the key with `DeleteNewDKIMKey`. When no
+new key waits, that call fails with `not_found`.
 
 If you send for several customers, lock each customer's server to that
 customer's domains. A key that leaks from one customer's site then cannot

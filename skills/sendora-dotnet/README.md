@@ -1160,6 +1160,8 @@ began.
 | `account.Domains.GetAsync(domainId)` | One domain with the state of its records |
 | `account.Domains.UpdateAsync(domainId, request)` | The domain after the change |
 | `account.Domains.VerifyAsync(domainId)` | `VerifiedDomain`, with `Check` per record: `Ok`, `Missing`, `Mismatch`, `DnsError` |
+| `account.Domains.CreateNewDkimKeyAsync(domainId)` | The domain with `NewDkim`, the TXT record to add for its new DKIM key |
+| `account.Domains.DeleteNewDkimKeyAsync(domainId)` | Nothing; the new key is gone, and the one that signs goes on signing |
 | `account.Domains.DeleteAsync(domainId)` | Nothing; mail from it is refused from then on |
 
 ```csharp
@@ -1185,6 +1187,28 @@ key or stream sends it. An email that the receiving server cannot take over
 TLS bounces after about two hours, with the code `550` and the status
 `5.7.10`. The bounce suppresses no address. TLS protects an email on its way
 to that server, not in the recipient's mailbox.
+
+To rotate the DKIM key that signs a domain's mail, create a new key and add
+its record:
+
+```csharp
+using Sendora;
+
+SendingDomain rotating = await account.Domains.CreateNewDkimKeyAsync(domainId);
+if (rotating.NewDkim is { } record)
+{
+    Console.WriteLine($"{record.Type} {record.Host} {record.Value}");
+}
+```
+
+Leave the old record in place, since the old key signs until Sendora finds the
+new record. Sendora looks for it at least once an hour, and at each
+`VerifyAsync()`. Then the new key signs and stands in `Dkim`, and `NewDkim` is
+`null`. `OldDkim` lists the old record with `KeepUntil`: remove the record
+after that time.
+
+If the new record never comes, drop the key with `DeleteNewDkimKeyAsync()`.
+When no new key waits, that call fails with `not_found`.
 
 If you send for several customers, lock each customer's server to that
 customer's domains. A key that leaks from one customer's site then cannot

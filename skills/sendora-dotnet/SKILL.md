@@ -163,6 +163,13 @@ every error code and every event is in it.
   that the receiving server cannot take over TLS then bounces with
   `5.7.10`, and its address is not suppressed. Never set it without asking
   the user.
+- To rotate a domain's DKIM key, call
+  `account.Domains.CreateNewDkimKeyAsync(domainId)` and add the TXT record in
+  `NewDkim`. Add it beside the old record, never in its place: the old key
+  signs until Sendora finds the new record. Remove an old record in
+  `OldDkim` only after its `KeepUntil`.
+  `account.Domains.DeleteNewDkimKeyAsync(domainId)` drops a new key whose
+  record never comes.
 - A person who asks to be forgotten is erased with the account key.
   `account.Erasures.CreateAsync(address)` returns a pending erasure, and
   `account.Erasures.GetAsync(erasureId)` shows it `Done` within a minute. It

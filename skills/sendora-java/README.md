@@ -26,7 +26,7 @@ repositories {
 }
 
 dependencies {
-    implementation("se.sendora:sendora-java:1.6.2")
+    implementation("se.sendora:sendora-java:1.7.0")
 }
 ```
 
@@ -47,7 +47,7 @@ With Maven 3.9 or newer, in `pom.xml`:
   <dependency>
     <groupId>se.sendora</groupId>
     <artifactId>sendora-java</artifactId>
-    <version>1.6.2</version>
+    <version>1.7.0</version>
   </dependency>
 </dependencies>
 ```
@@ -877,6 +877,8 @@ began.
 | `account.domains().get(domainId)` | One domain with the state of its records |
 | `account.domains().update(domainId, request)` | The domain after the change |
 | `account.domains().verify(domainId)` | `VerifiedDomain`, with `check()` per record: `OK`, `MISSING`, `MISMATCH`, `DNS_ERROR` |
+| `account.domains().createNewDkimKey(domainId)` | The domain with `newDkim()`, the TXT record to add for its new DKIM key |
+| `account.domains().deleteNewDkimKey(domainId)` | Nothing; the new key is gone, and the one that signs goes on signing |
 | `account.domains().delete(domainId)` | Nothing; mail from it is refused from then on |
 
 ```java
@@ -908,6 +910,23 @@ key or stream sends it. An email that the receiving server cannot take over
 TLS bounces after about two hours, with the code `550` and the status
 `5.7.10`. The bounce suppresses no address. TLS protects an email on its way
 to that server, not in the recipient's mailbox.
+
+To rotate the DKIM key that signs a domain's mail, create a new key and add
+its record:
+
+```java
+account.domains().createNewDkimKey(domainId).newDkim().ifPresent(record ->
+        System.out.println(record.typeAsString() + " " + record.host() + " " + record.value()));
+```
+
+Leave the old record in place, since the old key signs until Sendora finds the
+new record. Sendora looks for it at least once an hour, and at each `verify`.
+Then the new key signs and stands in `dkim()`, and `newDkim()` is empty.
+`oldDkim()` lists the old record with `keepUntil()`: remove the record after
+that time.
+
+If the new record never comes, drop the key with `deleteNewDkimKey`. When no
+new key waits, that call fails with `not_found`.
 
 If you send for several customers, lock each customer's server to that
 customer's domains. A key that leaks from one customer's site then cannot

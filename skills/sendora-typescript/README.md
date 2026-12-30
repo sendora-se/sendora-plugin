@@ -514,6 +514,8 @@ when that began.
 | `account.domains.get(domainId)` | One domain with the state of its records |
 | `account.domains.update(domainId, { requireTls })` | The domain after the change |
 | `account.domains.verify(domainId)` | The domain plus `check` per record: `ok`, `missing`, `mismatch`, `dns_error` |
+| `account.domains.createNewDkimKey(domainId)` | The domain with `newDkim`, the TXT record to add for its new DKIM key |
+| `account.domains.deleteNewDkimKey(domainId)` | Nothing; the new key is gone, and the one that signs goes on signing |
 | `account.domains.delete(domainId)` | Nothing; mail from it is refused from then on |
 
 ```ts
@@ -535,6 +537,22 @@ key or stream sends it. An email that the receiving server cannot take over
 TLS bounces after about two hours, with the code `550` and the status
 `5.7.10`. The bounce suppresses no address. TLS protects an email on its way
 to that server, not in the recipient's mailbox.
+
+To rotate the DKIM key that signs a domain's mail, create a new key and add
+its record:
+
+```ts
+const { newDkim } = await account.domains.createNewDkimKey(domainId);
+console.log(`${newDkim?.type} ${newDkim?.host} -> ${newDkim?.value}`);
+```
+
+Leave the old record in place, since the old key signs until Sendora finds the
+new record. Sendora looks for it at least once an hour, and at each `verify`.
+Then the new key signs and stands in `dkim`, and `newDkim` is `null`. `oldDkim`
+lists the old record with `keepUntil`: remove the record after that time.
+
+If the new record never comes, drop the key with `deleteNewDkimKey`. When no
+new key waits, that call fails with `not_found`.
 
 A tracking domain is the host that tracked links and the open pixel use: a
 subdomain of a verified sending domain, with one CNAME record to add. CAA

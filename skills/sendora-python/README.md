@@ -492,6 +492,8 @@ when that began.
 | `account.domains.get(domain_id)` | One domain with the state of its records |
 | `account.domains.update(domain_id, require_tls=)` | The domain after the change |
 | `account.domains.verify(domain_id)` | The domain plus `check` per record: `ok`, `missing`, `mismatch`, `dns_error` |
+| `account.domains.create_new_dkim_key(domain_id)` | The domain with `new_dkim`, the TXT record to add for its new DKIM key |
+| `account.domains.delete_new_dkim_key(domain_id)` | `None`; the new key is gone, and the one that signs goes on signing |
 | `account.domains.delete(domain_id)` | `None`; mail from it is refused from then on |
 
 ```python
@@ -513,6 +515,24 @@ key or stream sends it. An email that the receiving server cannot take over
 TLS bounces after about two hours, with the code `550` and the status
 `5.7.10`. The bounce suppresses no address. TLS protects an email on its way
 to that server, not in the recipient's mailbox.
+
+To rotate the DKIM key that signs a domain's mail, create a new key and add
+its record:
+
+```python
+rotating = account.domains.create_new_dkim_key(domain_id)
+if rotating.new_dkim is not None:
+    print(rotating.new_dkim.type, rotating.new_dkim.host, rotating.new_dkim.value)
+```
+
+Leave the old record in place, since the old key signs until Sendora finds the
+new record. Sendora looks for it at least once an hour, and at each `verify`.
+Then the new key signs and stands in `dkim`, and `new_dkim` is `None`.
+`old_dkim` lists the old record with `keep_until`: remove the record after that
+time.
+
+If the new record never comes, drop the key with `delete_new_dkim_key`. When no
+new key waits, that call fails with `not_found`.
 
 If you send for several customers, lock each customer's server to that
 customer's domains. A key that leaks from one customer's site then cannot
