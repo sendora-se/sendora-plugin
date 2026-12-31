@@ -26,7 +26,7 @@ repositories {
 }
 
 dependencies {
-    implementation("se.sendora:sendora-java:1.7.1")
+    implementation("se.sendora:sendora-java:1.8.0")
 }
 ```
 
@@ -47,7 +47,7 @@ With Maven 3.9 or newer, in `pom.xml`:
   <dependency>
     <groupId>se.sendora</groupId>
     <artifactId>sendora-java</artifactId>
-    <version>1.7.1</version>
+    <version>1.8.0</version>
   </dependency>
 </dependencies>
 ```
@@ -705,6 +705,8 @@ retries a delivery that gets any other answer.
   `String`, which it encodes as UTF-8.
 - A missing header is `null`, which `verify()` takes and refuses as
   `invalid_signature`.
+- `checkHeader(signature)` checks the header alone, so that you can refuse
+  a malformed or a stale one before you read the body.
 - An `inbound` event with its content can take a few megabytes, more than
   many servers allow a request by default. Raise the limit for the
   webhook's route.
