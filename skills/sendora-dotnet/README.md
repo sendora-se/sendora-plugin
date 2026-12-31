@@ -1079,8 +1079,8 @@ dotnet add package Sendora.FluentEmail
   takes its file name as one. Any other attachment arrives as a file.
 - A mail has one tag. A tag header wins over FluentEmail's own tags, and
   without one, two different tags throw `ArgumentException`.
-- A header that Sendora writes itself, such as `DKIM-Signature`, throws
-  `ArgumentException`.
+- A header without a value is left out, as over SMTP. One that Sendora
+  writes itself, such as `DKIM-Signature`, throws `ArgumentException`.
 - The priority is not sent, since the API has none.
 - `Send()`, which FluentEmail's interface requires, blocks until the API
   answers. Call `SendAsync()`.

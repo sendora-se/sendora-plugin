@@ -1022,7 +1022,7 @@ message maps to a send this way:
 | The subject, and the text and HTML bodies | `subject`, `text`, `html` |
 | Attachments, and the content id of each image that the HTML shows | `attachments` |
 | The parts of a body that you set with `setBody()` | `text`, `html` and `attachments` |
-| `Reply-To`, `In-Reply-To`, `References`, the two unsubscribe headers and other `X-` headers | `headers`, the first of each name |
+| `Reply-To`, `In-Reply-To`, `References`, the two unsubscribe headers and other `X-` headers | `headers`, the first of each name with a value |
 | `X-Sendora-Tag`, or else `TagHeader` | `tag`; two different tags fail the send |
 | `MetadataHeader` and `X-Sendora-Metadata-<key>` | `metadata`, `X-Sendora-Metadata-` winning a tie |
 | `X-Sendora-Stream`, or else the DSN's `stream` | `streamId` |
@@ -1046,9 +1046,10 @@ message maps to a send this way:
   SMTP. Its `text/plain` and `text/html` parts are the text and the HTML,
   and every other part is an attachment. So a `text/calendar` part beside
   the text, as in Symfony's own example of an invitation, arrives as
-  `invite.ics`. A file from `attach()` goes too, which Symfony leaves out
-  over SMTP. A part that is neither text nor a file, such as S/MIME's,
-  fails the send, since Sendora writes each email itself.
+  `invite.ics`. A text outside an `AlternativePart`, such as a footer,
+  stands in the HTML too. A file from `attach()` goes too, which Symfony
+  leaves out over SMTP. A part that is neither text nor a file, such as
+  S/MIME's, fails the send, since Sendora writes each email itself.
 - The two tracking headers switch tracking on or off for the message,
   whatever its stream's switches say, as `email->send()`'s `trackOpens`
   and `trackLinks` do. Their values ignore case. An empty value fails the
