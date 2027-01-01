@@ -32,7 +32,7 @@ repositories {
 }
 
 dependencies {
-    implementation("se.sendora:sendora-java:1.8.2")
+    implementation("se.sendora:sendora-java:1.9.0")
 }
 ```
 
@@ -53,7 +53,7 @@ With Maven 3.9 or newer, in `pom.xml`:
   <dependency>
     <groupId>se.sendora</groupId>
     <artifactId>sendora-java</artifactId>
-    <version>1.8.2</version>
+    <version>1.9.0</version>
   </dependency>
 </dependencies>
 ```
@@ -993,9 +993,16 @@ address becomes a pseudonym in the message log. The erasure is
 again changes nothing more, and later mail to or from it is sent and
 received as before.
 
+If the account itself sends from the address, such as `info@example.com`,
+the call throws `address_is_sender` and erases nothing. To erase everything
+sent from it too, pass a `CreateErasureRequest` with `allowSender(true)`.
+Nobody can bring that content back, so never set it in a program that erases
+people by itself.
+
 | Call | Returns |
 | --- | --- |
 | `account.erasures().create(address)` | `Erasure`, `PENDING` |
+| `account.erasures().create(request)` | The same, from a `CreateErasureRequest` that can set `allowSender` |
 | `account.erasures().get(erasureId)` | The erasure; once `DONE`, its `pseudonym()`, `messages()` and `receivedMessages()`, for 30 days |
 
 ```java
@@ -1091,6 +1098,7 @@ try {
 | `spam_complaint_locked` | 403 | Only support can lift a spam-complaint suppression. |
 | `unsubscribe_locked` | 403 | Only support can lift a recipient's own unsubscribe. |
 | `not_found` | 404 | No such id on this server, or no such suppressed or not-tracked address. |
+| `address_is_sender` | 409 | The account itself sends from the address to erase, and the request does not set `allowSender(true)`. |
 | `domain_exists` | 409 | The account already has the domain; `existingId()` names it. |
 | `unverified_domain_limit` | 409 | The account has as many unverified domains as it may; `max()` says how many. |
 | `domain_reserved` | 400 | The name is Sendora's own; no account can receive on it. |

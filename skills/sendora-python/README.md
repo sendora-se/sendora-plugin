@@ -585,9 +585,14 @@ address becomes a pseudonym in the message log. The erasure answers
 again changes nothing more, and later mail to or from it is sent and
 received as before.
 
+If the account itself sends from the address, such as `info@example.com`,
+the call raises `address_is_sender` and erases nothing. To erase everything
+sent from it too, pass `allow_sender=True`. Nobody can bring that content
+back, so never pass it in a program that erases people by itself.
+
 | Call | Answers |
 | --- | --- |
-| `account.erasures.create(address=)` | `Erasure`, `pending` |
+| `account.erasures.create(address=, allow_sender=)` | `Erasure`, `pending` |
 | `account.erasures.get(erasure_id)` | The erasure; once `done`, its `pseudonym`, `messages` and `received_messages`, for 30 days |
 
 ```python
@@ -651,6 +656,7 @@ except SendoraError as error:
 | `spam_complaint_locked` | 403 | Only support can lift a spam-complaint suppression. |
 | `unsubscribe_locked` | 403 | Only support can lift a recipient's own unsubscribe. |
 | `not_found` | 404 | No such id on this server, or no such suppressed or not-tracked address. |
+| `address_is_sender` | 409 | The account itself sends from the address to erase, and `allow_sender` is not `True`. |
 | `domain_exists` | 409 | The account already has the domain; `existing_id` names it. |
 | `unverified_domain_limit` | 409 | The account has as many unverified domains as it may; `max` says how many. |
 | `domain_reserved` | 400 | The name is Sendora's own; no account can receive on it. |

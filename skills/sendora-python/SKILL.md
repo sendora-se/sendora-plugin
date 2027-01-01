@@ -118,7 +118,10 @@ every error code and every event is in it.
   `account.erasures.create(address=...)` answers a pending erasure, and
   `account.erasures.get(erasure_id)` shows it `done` within a minute. It
   deletes their messages' content and puts a pseudonym in the log on every
-  server; it blocks nothing.
+  server; it blocks nothing. `address_is_sender` means that the account
+  itself sends from the address. Never pass `allow_sender=True` without
+  asking the user, since everything sent from it then loses its content for
+  good.
 - A message goes on the server's default transactional stream unless it
   names another with `stream_id=`; `streams.create` adds one. Never make a
   stream per message or per customer; a stream is a kind of mail.

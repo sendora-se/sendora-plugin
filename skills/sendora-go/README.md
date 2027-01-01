@@ -1060,6 +1060,12 @@ a pseudonym in the message log. The erasure is pending, and Sendora carries
 it out within a minute. Erasing an address again changes nothing more, and
 later mail to or from it is sent and received as before.
 
+If the account itself sends from the address, such as `info@example.com`,
+the call fails with `address_is_sender` and erases nothing. To erase
+everything sent from it too, set `AllowSender` to `new(true)`. Nobody can
+bring that content back, so never set it in a program that erases people by
+itself.
+
 | Call | Returns |
 | --- | --- |
 | `account.Erasures.Create(ctx, request)` | `*sendora.Erasure`, `ErasureStatusPending` |
@@ -1174,6 +1180,7 @@ Go's style, such as `sendora.ErrorCodeRateLimited` for `rate_limited`:
 | `spam_complaint_locked` | 403 | Only support can lift a spam-complaint suppression. |
 | `unsubscribe_locked` | 403 | Only support can lift a recipient's own unsubscribe. |
 | `not_found` | 404 | No such id on this server, or no such suppressed or not-tracked address. |
+| `address_is_sender` | 409 | The account itself sends from the address to erase, and `AllowSender` is not true. |
 | `domain_exists` | 409 | The account already has the domain; `ExistingID()` names it. |
 | `unverified_domain_limit` | 409 | The account has as many unverified domains as it may; `Max()` says how many. |
 | `domain_reserved` | 400 | The name is Sendora's own, or a return-path host; no account can receive on it. |

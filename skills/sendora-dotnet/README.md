@@ -1272,9 +1272,16 @@ pseudonym in the message log. The erasure is `Pending`, and Sendora carries
 it out within a minute. Erasing an address again changes nothing more, and
 later mail to or from it is sent and received as before.
 
+If the account itself sends from the address, such as `info@example.com`,
+the call fails with `address_is_sender` and erases nothing. To erase
+everything sent from it too, pass a `CreateErasureRequest` with
+`AllowSender = true`. Nobody can bring that content back, so never set it in
+a program that erases people by itself.
+
 | Call | Returns |
 | --- | --- |
 | `account.Erasures.CreateAsync(address)` | `Erasure`, `Pending` |
+| `account.Erasures.CreateAsync(request)` | The same, from a `CreateErasureRequest` that can set `AllowSender` |
 | `account.Erasures.GetAsync(erasureId)` | The erasure; once `Done`, its `Pseudonym`, `Messages` and `ReceivedMessages`, for 30 days |
 
 ```csharp
@@ -1380,6 +1387,7 @@ catch (SendoraException error) when (error.Code == SendoraErrorCode.RecipientSup
 | `spam_complaint_locked` | 403 | Only support can lift a spam-complaint suppression. |
 | `unsubscribe_locked` | 403 | Only support can lift a recipient's own unsubscribe. |
 | `not_found` | 404 | No such id on this server, or no such suppressed or not-tracked address. |
+| `address_is_sender` | 409 | The account itself sends from the address to erase, and `AllowSender` is not `true`. |
 | `domain_exists` | 409 | The account already has the domain; `ExistingId` names it. |
 | `unverified_domain_limit` | 409 | The account has as many unverified domains as it may; `Max` says how many. |
 | `domain_reserved` | 400 | The name is Sendora's own; no account can receive on it. |

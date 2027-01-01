@@ -174,7 +174,10 @@ every error code and every event is in it.
   `account.Erasures.CreateAsync(address)` returns a pending erasure, and
   `account.Erasures.GetAsync(erasureId)` shows it `Done` within a minute. It
   deletes their messages' content and puts a pseudonym in the log on every
-  server. It blocks nothing.
+  server. It blocks nothing. `address_is_sender` means that the account
+  itself sends from the address. Never set `AllowSender` on a
+  `CreateErasureRequest` without asking the user, since everything sent from
+  the address then loses its content for good.
 - A message goes on the server's default transactional stream unless it
   names another with `StreamId`, and `Streams.CreateAsync()` adds one. Never
   make a stream per message or per customer: a stream is a kind of mail.
