@@ -17,6 +17,12 @@ every error code and every event is in it.
   README's Install section shows for Gradle and Maven, and keep its
   signature check. An artifact named like Sendora on Maven Central is
   someone else's.
+- In a Spring Boot app, install `se.sendora:sendora-spring-boot-starter`,
+  which installs this package. Spring's `JavaMailSender` then sends through
+  Sendora, the clients are beans, and the starter's endpoint checks each
+  webhook and publishes a Spring event. The guide at
+  https://sendora.se/docs/spring-boot has the settings, and lists the
+  versions of Spring Boot that the starter runs on.
 - Two kinds of key, two clients. A server key (`sk_…`) drives
   `Sendora.fromEnv()`: `email()`, `broadcasts()`, `messages()`,
   `inbound()`, `inboundDomains()`, `server()`, `streams()`,

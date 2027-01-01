@@ -6,6 +6,12 @@ builder, each answer is an immutable class, and each failure is an
 unchecked exception of its own class. Every call blocks its thread, which
 costs almost nothing on a virtual thread.
 
+In a Spring Boot app, install `se.sendora:sendora-spring-boot-starter`
+instead. It installs this package, sends through Spring's own
+`JavaMailSender`, and takes webhooks at an endpoint of its own, with a
+Spring event for each. [Its guide](https://sendora.se/docs/spring-boot)
+lists the versions of Spring Boot that it runs on.
+
 ## Install
 
 The SDK comes from Sendora's own Maven repository,
@@ -26,7 +32,7 @@ repositories {
 }
 
 dependencies {
-    implementation("se.sendora:sendora-java:1.8.1")
+    implementation("se.sendora:sendora-java:1.8.2")
 }
 ```
 
@@ -47,7 +53,7 @@ With Maven 3.9 or newer, in `pom.xml`:
   <dependency>
     <groupId>se.sendora</groupId>
     <artifactId>sendora-java</artifactId>
-    <version>1.8.1</version>
+    <version>1.8.2</version>
   </dependency>
 </dependencies>
 ```
