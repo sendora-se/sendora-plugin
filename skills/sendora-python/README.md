@@ -1,9 +1,9 @@
 # sendora
 
 The Python client for [Sendora](https://sendora.se), email through an API
-and SMTP. Python 3.11 or newer, one dependency (httpx2), typed throughout:
-every request is a `TypedDict` your editor completes and every answer a
-frozen dataclass.
+and SMTP. Python 3.11 or newer, two dependencies (httpx2 and truststore),
+typed throughout: every request is a `TypedDict` your editor completes and
+every answer a frozen dataclass.
 
 ```sh
 pip install sendora

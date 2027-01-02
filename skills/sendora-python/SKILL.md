@@ -6,7 +6,8 @@ description: Send email through Sendora with the sendora Python package, read th
 # Sendora
 
 `sendora` is the Python client for the Sendora API. It runs on Python 3.11
-or newer with one dependency, httpx2, and is typed throughout.
+or newer with two dependencies, httpx2 and truststore, and is typed
+throughout.
 The README beside this skill is the complete reference: every call,
 every error code and every event is in it.
 
