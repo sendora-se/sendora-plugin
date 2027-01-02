@@ -63,12 +63,24 @@ Both clients take these options beside `token`, each of them optional:
 
 | Call | Answers |
 | --- | --- |
-| `sendora.email.send(message, options?)` | `{ messageId, status: 'accepted', submittedAt, test }` |
+| `sendora.email.send(message, options?)` | `{ messageId, status: 'accepted', submittedAt, test, suppressed }` |
 | `sendora.email.sendBatch(messages, options?)` | `{ results }`, one per message in order, `accepted` with its id or `error` |
 
 `accepted` means the message is stored and on its way to the mail server;
 delivery, deferral, bounce and complaint arrive later as events on the
 message and as webhooks.
+
+A message leaves out each recipient that is on its stream's
+[suppression list](#suppressions), and goes to the others. `suppressed` lists
+those left out, each with its `address` and `reason`, and is empty when the
+message goes to everybody. No webhook goes for them, so have your code read it:
+
+```ts
+const { messageId, suppressed } = await sendora.email.send(message);
+for (const { reason } of suppressed) {
+  console.warn(`${messageId} left out a recipient: ${reason}`);
+}
+```
 
 `options.idempotencyKey` names the request so a retry cannot send twice.
 The SDK makes a random UUID when you give none; give your own when a retry
@@ -82,8 +94,9 @@ switched tracking on in the dashboard. If Sendora has withdrawn tracking from
 the account, it throws `tracking_unavailable`.
 
 A batch never fails halfway. Each result is `status: 'accepted'` with the
-id, or `status: 'error'` with the same `error` code a single send would
-throw; a retried batch answers the items sent before with `replayed: true`.
+id and its own `suppressed`, or `status: 'error'` with the same `error` code a
+single send would throw; a retried batch answers the items sent before with
+`replayed: true`.
 
 ```ts
 const { results } = await sendora.email.sendBatch(messages, { idempotencyKey: 'invoices-2026-09' });
@@ -127,6 +140,10 @@ Filters: `recipient`, a whole address or three characters or more of one,
 `expired`, or a list of them), `from` and `to` as `Date` or ISO 8601,
 `limit` (1 to 100), `after`. Bodies are never returned; the log keeps messages for 13
 months.
+
+A message's `suppressed` lists each recipient that it left out, with the
+`address`, the `kind` and the `reason`. A search for a `recipient` finds such a
+message too, unless the search has a `status`.
 
 Where mail is tracked, each recipient has `tracked`, `opens`, `clicks`,
 `firstOpenAt` and `firstHumanOpenAt`. `messages.get` adds `tracking`, and its
@@ -208,7 +225,12 @@ const progress = await sendora.broadcasts.get(broadcastId);
 ## Suppressions
 
 Addresses the server no longer sends to: hard bounces, spam complaints,
-unsubscribes and entries added by hand. A send to one of them throws `recipient_suppressed`.
+unsubscribes and entries added by hand. A message goes to its other recipients,
+and the answer's `suppressed` lists those it left out. If every recipient is on
+the list, the send throws `recipient_suppressed`.
+
+Give a message that one person must get, such as an invoice, no other
+recipient. The send then fails if their address is on the list.
 
 | Call | Answers |
 | --- | --- |
@@ -619,7 +641,7 @@ try {
   if (error instanceof SendoraError) {
     switch (error.code) {
       case 'recipient_suppressed':
-        // error.suppressed lists the addresses and why
+        // nobody is left to send to; error.suppressed lists the addresses and why
         break;
       case 'rate_limited':
         // error.retryAfter seconds; error.scope and error.limit say whose limit
@@ -684,7 +706,7 @@ try {
 | `broadcast_not_open` | 409 | The broadcast is cancelled already, or completed with no message left to stop. |
 | `unsubscribe_placeholder_missing` | 422 | A broadcast message lacks `{{ unsubscribe_url }}` in a part. |
 | `list_unsubscribe_reserved` | 422 | Sendora writes List-Unsubscribe on broadcast streams; leave it out. |
-| `recipient_suppressed` | 422 | Recipients on the suppression list; `suppressed` lists them. |
+| `recipient_suppressed` | 422 | Every recipient is on the suppression list; `suppressed` lists them. |
 | `test_address_on_live_server` | 422 | Addresses at simulator.sendora.se are for test servers; `addresses` lists them. |
 | `stream_kind_not_allowed` | 422 | A test server has no inbound stream; receive on a live server. |
 | `mode_immutable` | 400 | A server's mode is fixed at creation; create a new server for the other mode. |

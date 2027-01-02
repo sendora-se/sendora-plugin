@@ -367,13 +367,28 @@ value but an id.
 
 | Call | Returns |
 | --- | --- |
-| `sendora.Email.SendAsync(email)` | `AcceptedEmail` with `MessageId`, `Status`, `SubmittedAt` and `Test` |
+| `sendora.Email.SendAsync(email)` | `AcceptedEmail` with `MessageId`, `Status`, `SubmittedAt`, `Test` and `Suppressed` |
 | `sendora.Email.SendBatchAsync(emails)` | `BatchResult` with `Results`, one per message in order; 100 at most |
 
 `Accepted` means that the message is stored and queued for delivery.
 Delivery, deferral, bounce and complaint arrive later, as events on the
 message and as webhooks. `Test` is true when a test server took the
 message, which it never delivers.
+
+A message leaves out each recipient that is on its stream's
+[suppression list](#suppressions), and goes to the others. `Suppressed` lists
+those left out, each with its `Address` and `Reason`, and is empty when the
+message goes to everybody. No webhook goes for them, so have your code read it:
+
+```csharp
+using Sendora;
+
+AcceptedEmail accepted = await sendora.Email.SendAsync(email);
+foreach (SuppressedRecipient leftOut in accepted.Suppressed)
+{
+    Console.WriteLine($"{accepted.MessageId} left out a recipient: {leftOut.Reason}");
+}
+```
 
 An idempotency key names a request, so that a retry cannot send twice. The
 SDK makes a random UUID for every send, and repeats it on each retry. Give
@@ -395,10 +410,10 @@ has switched tracking on for a stream in the dashboard. If Sendora has
 withdrawn tracking from the account, it fails with `tracking_unavailable`.
 
 A batch never throws for one refused message. Each result is an
-`AcceptedBatchItem` with the `MessageId`, or a `RefusedBatchItem` with the
-`Code`, the `Message` and the refusal's fields. Its `RetryAfter` is a number
-of seconds, where an exception's is a `TimeSpan`. Both have `Index`,
-the message's place in the list, counted from 0. A retried batch returns
+`AcceptedBatchItem` with the `MessageId` and its own `Suppressed`, or a
+`RefusedBatchItem` with the `Code`, the `Message` and the refusal's fields. Its
+`RetryAfter` is a number of seconds, where an exception's is a `TimeSpan`. Both
+have `Index`, the message's place in the list, counted from 0. A retried batch returns
 the messages sent before as accepted, with `Replayed` set.
 
 ```csharp
@@ -458,6 +473,10 @@ holds it.
 
 A sent message's body is never returned, and the log keeps messages for 13
 months.
+
+A message's `Suppressed` lists each recipient that it left out, with the
+`Address`, the `Kind` and the `Reason`. A search for a `Recipient` finds such a
+message too, unless the search has a `Status`.
 
 `InboundSearch` sets the filters of `Inbound.SearchAsync()`. They are
 `StreamId`, and `From`, the sender's address. `Recipient` is the address of
@@ -596,8 +615,12 @@ BroadcastDetail progress = await sendora.Broadcasts.GetAsync(accepted.BroadcastI
 
 Addresses that a stream no longer sends to: hard bounces, spam complaints,
 unsubscribes and entries added by hand in the dashboard. An entry's `Reason`
-is `HardBounce`, `SpamComplaint`, `Unsubscribe` or `Manual`. A send to one
-of them fails with `recipient_suppressed`.
+is `HardBounce`, `SpamComplaint`, `Unsubscribe` or `Manual`. A message goes to
+its other recipients, and the answer's `Suppressed` lists those it left out. If
+every recipient is on the list, the send fails with `recipient_suppressed`.
+
+Give a message that one person must get, such as an invoice, no other
+recipient. The send then fails if their address is on the list.
 
 | Call | Returns |
 | --- | --- |
@@ -1033,8 +1056,9 @@ public sealed class OrderMail(IFluentEmailFactory mails)
 
 `AddSendoraSender()` sends through the client that `AddSendora()` registers.
 As with FluentEmail's own senders, if the app has registered a sender
-already, that one stays and Sendora's is not used. For another client, or
-without a container, make a `new SendoraSender(sendora)` yourself.
+already, that one stays and Sendora's is not used. For another client, make a
+`new SendoraSender(sendora, loggerFactory)` yourself. A program without a log
+makes a `new SendoraSender(sendora)`.
 
 An `IFluentEmail` is one mail, and it keeps the recipients that it was
 given. So `OrderMail`, which lives as long as the app, takes a new one from
@@ -1064,6 +1088,11 @@ dotnet add package Sendora.FluentEmail
   message. One that fails gives a response that is not successful, whose
   `ErrorMessages` hold the error's code and then its message. Cancellation
   throws.
+- If a recipient is on the [suppression list](#suppressions), the mail goes to
+  the others. Your app's log then gets a warning with the message's id and how
+  many it left out. `sendora.Messages.GetAsync(response.MessageId)` says who, in
+  its `Suppressed`. Give a mail that one person must get, such as an invoice, no
+  other recipient. It then fails if their address is on the list.
 - FluentEmail has no field for some of what a message can have. So headers
   set it, as over SMTP, and reach no recipient. They are
   `X-Sendora-Stream`, `X-Sendora-Tag`, `X-Sendora-Metadata-<key>`,
@@ -1423,7 +1452,7 @@ catch (SendoraException error) when (error.Code == SendoraErrorCode.RecipientSup
 | `broadcast_not_open` | 409 | The broadcast is cancelled already, or completed with no message left to stop. |
 | `unsubscribe_placeholder_missing` | 422 | A broadcast message lacks `{{ unsubscribe_url }}` in a part. |
 | `list_unsubscribe_reserved` | 422 | Sendora writes List-Unsubscribe on broadcast streams; leave it out. |
-| `recipient_suppressed` | 422 | Recipients on the suppression list; `GetSuppressedRecipients()` lists them. |
+| `recipient_suppressed` | 422 | Every recipient is on the suppression list; `GetSuppressedRecipients()` lists them. |
 | `test_address_on_live_server` | 422 | Addresses at simulator.sendora.se are for test servers; `GetAddresses()` lists them. |
 | `stream_kind_not_allowed` | 422 | A test server has no inbound stream; receive on a live server. |
 | `mode_immutable` | 400 | A server's mode is fixed at creation; create a new server for the other mode. |
@@ -1632,6 +1661,8 @@ public sealed class ReceiptsTest
   fake a resource of its own with `Use()`.
 - The fake checks a send's arguments as the client does. What only the API
   refuses, such as an unverified domain, it accepts.
+- The fake has no suppression list, so a send leaves nobody out. To test what
+  your code does then, hand it an email resource of your own with `Use()`.
 - A send repeated under its idempotency key is recorded again, with a new
   id, where the API would answer with the first.
 
@@ -1694,7 +1725,7 @@ public sealed class RecordingEmail : EmailResource
         return Task.FromResult(AcceptedEmail.FromJson(
             """
             {"messageId": "0b7c6a55-6f0e-4bd4-9a3c-0f6f2f8d4a11", "status": "accepted",
-             "submittedAt": "2026-09-26T10:00:00.000Z", "test": true}
+             "submittedAt": "2026-09-26T10:00:00.000Z", "test": true, "suppressed": []}
             """));
     }
 }
@@ -1805,7 +1836,7 @@ They record them in these places:
 | --- | --- |
 | The `ActivitySource` `Sendora` | A span for each call, with the tags below |
 | The `Meter` `Sendora` | `sendora.client.operation.duration`, a histogram in seconds, and `sendora.client.retries`, a counter, each by `sendora.operation` and `error.type` |
-| The log category `Sendora` | At `Debug`, each retry with its operation, route, code and delay, and the code of a webhook request that the endpoint refused. At `Warning`, a live key in `Development`, the code of an Identity mail that failed, and how many Identity mails a stop left unsent |
+| The log category `Sendora` | At `Debug`, each retry with its operation, route, code and delay, and the code of a webhook request that the endpoint refused. At `Warning`, a live key in `Development`, the code of an Identity mail that failed, how many Identity mails a stop left unsent, and the id of a FluentEmail mail that left out suppressed recipients, with how many |
 | The health check | Healthy, or the error code |
 | An exception | The code, the status, ids, limits, times and a message, and .NET's own exception for a lost connection |
 
@@ -1827,10 +1858,13 @@ They record them in these places:
 - A code that the release does not know is recorded as `unknown`. A call
   whose `CancellationToken` is cancelled has the `error.type` `cancelled`,
   and any other exception than a `SendoraException` has `_OTHER`.
-- Only a client registered among an app's services logs.
+- Only a client registered among an app's services logs, and a `SendoraSender`
+  that has the app's `ILoggerFactory`, as `AddSendoraSender()` gives it.
 - What can hold an address or a key of your own comes from an exception's
   methods, such as `GetSuppressedRecipients()`, and never from its
   properties. So a logger that writes the properties writes none of it.
+- An answer's properties do hold addresses, such as `Suppressed`. So log its
+  `MessageId` or its `ToString()`, which shows no value but an id.
 - The SDK's own handler sends no trace header, so none of your `baggage`
   reaches the API. Under an `HttpClient` of yours, .NET's own span shows
   the request's URL, which holds ids alone.

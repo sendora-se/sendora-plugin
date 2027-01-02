@@ -96,11 +96,15 @@ every error code and every event is in it.
   tracked. Remove an entry whose `source` is `recipient` only after new
   consent. An erased entry has a `null` `address`, and only its address
   removes it.
-- Addresses on the suppression list are refused with
-  `recipient_suppressed`. Lift a hard bounce with
-  `suppressions->delete(address: ...)`. A spam complaint or an
-  unsubscribe cannot be lifted by the customer. Lists are per stream:
-  pass `streamId:` when the send went on a stream other than the default.
+- A message leaves out each recipient on its stream's suppression list, and
+  goes to the others. Nothing else tells the app, so read `suppressed` on the
+  answer, and log the `messageId` and the count, never the addresses. Symfony
+  Mailer's transport logs that warning itself. If every recipient is on the
+  list, the send throws `recipient_suppressed`. So give a message that one
+  person must get, such as an invoice, no other recipient. Lift a hard bounce
+  with `suppressions->delete(address: ...)`. A spam complaint or an unsubscribe
+  cannot be lifted by the customer. Pass `streamId:` when the send went on a
+  stream other than the default.
 - `from` must be on a verified sending domain of the account.
   `$account->domains->create(domain: ...)` returns the two DNS records
   to add, and `$account->domains->verify()` checks them now. A server
@@ -175,18 +179,20 @@ try {
     $accepted = $sendora->email->send(
         from: ['email' => 'no-reply@example.se', 'name' => 'Example AB'],
         to: ['anna@example.com'],
-        subject: 'Din faktura för september',
-        text: 'Hej Anna, fakturan finns bifogad.',
-        tag: 'invoice',
+        bcc: ['arkiv@example.se'],
+        subject: 'Tack för din beställning',
+        text: 'Hej Anna, vi har tagit emot din beställning.',
+        tag: 'order',
     );
     echo $accepted->messageId, "\n";
+    if ($accepted->suppressed !== []) {
+        error_log("{$accepted->messageId} left out " . count($accepted->suppressed) . ' suppressed');
+    }
 } catch (SendoraException $error) {
     if ($error->errorCode !== ErrorCode::RecipientSuppressed->value) {
         throw $error;
     }
-    foreach ($error->suppressed as $entry) {
-        echo $entry->address, ' is suppressed: ', $entry->reason, "\n";
-    }
+    echo "nobody is left to send to\n";
 }
 ```
 

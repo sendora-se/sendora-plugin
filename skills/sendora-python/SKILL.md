@@ -87,11 +87,14 @@ every error code and every event is in it.
 - `tracking_opt_outs` is the server's list of addresses that are never
   tracked. Remove an entry whose `source` is `recipient` only after new
   consent. An erased entry has `address=None`, and only its address removes it.
-- Addresses on the suppression list are refused with
-  `recipient_suppressed`; lift a hard bounce with
-  `suppressions.delete(address=...)`; a spam complaint or an unsubscribe
-  cannot be lifted by the customer. Lists are per stream: pass
-  `stream_id=` when the send went on a stream other than the default.
+- A message leaves out each recipient on its stream's suppression list, and
+  goes to the others. Nothing else tells the app, so read `suppressed` on the
+  answer, and log the `message_id` and the count, never the addresses. If every
+  recipient is on the list, the send raises `recipient_suppressed`. So give a
+  message that one person must get, such as an invoice, no other recipient.
+  Lift a hard bounce with `suppressions.delete(address=...)`; a spam complaint
+  or an unsubscribe cannot be lifted by the customer. Pass `stream_id=` when
+  the send went on a stream other than the default.
 - `from_` must be on a verified sending domain of the account;
   `account.domains.create(domain=...)` answers the two DNS records to
   add, and `account.domains.verify` checks them now. A server key cannot
@@ -147,14 +150,17 @@ try:
     accepted = sendora.email.send(
         from_={"email": "no-reply@example.se", "name": "Example AB"},
         to=["anna@example.com"],
-        subject="Din faktura för september",
-        text="Hej Anna, fakturan finns bifogad.",
-        tag="invoice",
+        bcc=["arkiv@example.se"],
+        subject="Tack för din beställning",
+        text="Hej Anna, vi har tagit emot din beställning.",
+        tag="order",
     )
 except SendoraError as error:
     if error.code == "recipient_suppressed":
-        print([entry.address for entry in error.suppressed])
+        print("nobody is left to send to")
     raise
+if accepted.suppressed:
+    print(f"{accepted.message_id} left out {len(accepted.suppressed)} suppressed")
 ```
 
 ## Where to read more

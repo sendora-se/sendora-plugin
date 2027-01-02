@@ -75,11 +75,14 @@ mode: 'test' })`. It accepts, logs and fires webhooks like a live one
   release, whose payload is in `event.data`. Answer 2xx quickly and do the
   work afterwards. Deliveries arrive at least once, so key handling on
   `event.id`.
-- Addresses on the suppression list are refused with
-  `recipient_suppressed`; lift a hard bounce with
-  `suppressions.delete({ address })`; a spam complaint or an unsubscribe cannot
-  be lifted by the customer. Lists are per stream: pass `streamId` when the send went on
-  a stream other than the default.
+- A message leaves out each recipient on its stream's suppression list, and
+  goes to the others. Nothing else tells the app, so read `suppressed` in the
+  answer, and log the `messageId` and the count, never the addresses. If every
+  recipient is on the list, the send throws `recipient_suppressed`. So give a
+  message that one person must get, such as an invoice, no other recipient.
+  Lift a hard bounce with `suppressions.delete({ address })`; a spam complaint
+  or an unsubscribe cannot be lifted by the customer. Pass `streamId` when the
+  send went on a stream other than the default.
 - `trackingOptOuts` is the server's list of addresses that are never
   tracked. Remove an entry whose `source` is `recipient` only after new
   consent. An erased entry has `address: null`, and only its address removes it.
@@ -134,16 +137,20 @@ import { Sendora, SendoraError } from '@sendora/sdk';
 const sendora = new Sendora({ token: process.env.SENDORA_API_TOKEN });
 
 try {
-  const { messageId } = await sendora.email.send({
+  const { messageId, suppressed } = await sendora.email.send({
     from: { email: 'no-reply@example.se', name: 'Example AB' },
     to: ['anna@example.com'],
-    subject: 'Din faktura för september',
-    text: 'Hej Anna, fakturan finns bifogad.',
-    tag: 'invoice',
+    bcc: ['arkiv@example.se'],
+    subject: 'Tack för din beställning',
+    text: 'Hej Anna, vi har tagit emot din beställning.',
+    tag: 'order',
   });
+  if (suppressed.length > 0) {
+    console.warn(`${messageId} left out ${suppressed.length} suppressed`);
+  }
 } catch (error) {
   if (error instanceof SendoraError && error.code === 'recipient_suppressed') {
-    // error.suppressed lists the addresses and why
+    // nobody is left to send to; error.suppressed lists the addresses and why
   }
   throw error;
 }

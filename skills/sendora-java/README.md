@@ -32,7 +32,7 @@ repositories {
 }
 
 dependencies {
-    implementation("se.sendora:sendora-java:1.9.0")
+    implementation("se.sendora:sendora-java:1.10.0")
 }
 ```
 
@@ -53,7 +53,7 @@ With Maven 3.9 or newer, in `pom.xml`:
   <dependency>
     <groupId>se.sendora</groupId>
     <artifactId>sendora-java</artifactId>
-    <version>1.9.0</version>
+    <version>1.10.0</version>
   </dependency>
 </dependencies>
 ```
@@ -289,13 +289,28 @@ says.
 
 | Call | Returns |
 | --- | --- |
-| `sendora.email().send(email)` | `AcceptedEmail` with `messageId()`, `status()`, `submittedAt()` and `test()` |
+| `sendora.email().send(email)` | `AcceptedEmail` with `messageId()`, `status()`, `submittedAt()`, `test()` and `suppressed()` |
 | `sendora.email().sendBatch(emails)` | `BatchResult` with `results()`, one per message in order; 100 at most |
 
 `ACCEPTED` means the message is stored and on its way to the mail server.
 Delivery, deferral, bounce and complaint arrive later, as events on the
 message and as webhooks. `test()` is true when a test server took the
 message, which it never delivers.
+
+A message leaves out each recipient that is on its stream's
+[suppression list](#suppressions), and goes to the others. `suppressed()` lists
+those left out, each with its `address()` and `reason()`, and is empty when the
+message goes to everybody. No webhook goes for them, so have your code read it:
+
+```java
+import se.sendora.model.AcceptedEmail;
+import se.sendora.model.SuppressedRecipient;
+
+AcceptedEmail accepted = sendora.email().send(email);
+for (SuppressedRecipient leftOut : accepted.suppressed()) {
+    System.out.println(accepted.messageId() + " left out a recipient: " + leftOut.reasonAsString());
+}
+```
 
 An idempotency key names a request, so that a retry cannot send twice.
 The SDK makes a random UUID for every send, and repeats it on each retry.
@@ -377,6 +392,10 @@ stream holds one domain, and the first account to verify a name holds it.
   `next()`.
 
 Bodies are never returned, and the log keeps messages for 13 months.
+
+A message's `suppressed()` lists each recipient that it left out, with the
+`address()`, the `kind()` and the `reason()`. A search for a `recipient` finds
+such a message too, unless the search has a `status`.
 
 `InboundSearch` sets the filters of `inbound().search()`. They are
 `streamId`, and `from`, the sender's address. `recipient` is the address
@@ -519,8 +538,12 @@ BroadcastDetail progress = sendora.broadcasts().get(accepted.broadcastId());
 ## Suppressions
 
 Addresses the server no longer sends to: hard bounces, spam complaints,
-unsubscribes and entries added by hand. A send to one of them throws
-`recipient_suppressed`.
+unsubscribes and entries added by hand. A message goes to its other recipients,
+and the answer's `suppressed()` lists those it left out. If every recipient is
+on the list, the send throws `recipient_suppressed`.
+
+Give a message that one person must get, such as an invoice, no other
+recipient. The send then fails if their address is on the list.
 
 | Call | Returns |
 | --- | --- |
@@ -1134,7 +1157,7 @@ try {
 | `broadcast_not_open` | 409 | The broadcast is cancelled already, or completed with no message left to stop. |
 | `unsubscribe_placeholder_missing` | 422 | A broadcast message lacks `{{ unsubscribe_url }}` in a part. |
 | `list_unsubscribe_reserved` | 422 | Sendora writes List-Unsubscribe on broadcast streams; leave it out. |
-| `recipient_suppressed` | 422 | Recipients on the suppression list; `suppressedRecipients()` lists them. |
+| `recipient_suppressed` | 422 | Every recipient is on the suppression list; `suppressedRecipients()` lists them. |
 | `test_address_on_live_server` | 422 | Addresses at simulator.sendora.se are for test servers; `addresses()` lists them. |
 | `stream_kind_not_allowed` | 422 | A test server has no inbound stream; receive on a live server. |
 | `mode_immutable` | 400 | A server's mode is fixed at creation; create a new server for the other mode. |
@@ -1408,7 +1431,7 @@ final class WelcomeMailTest {
                 sent.add(message);
                 return AcceptedEmail.fromJson("""
                         {"messageId": "0b7c6a55-6f0e-4bd4-9a3c-0f6f2f8d4a11", "status": "accepted",
-                         "submittedAt": "2026-09-26T10:00:00.000Z", "test": true}
+                         "submittedAt": "2026-09-26T10:00:00.000Z", "test": true, "suppressed": []}
                         """);
             }
         };

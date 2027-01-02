@@ -75,12 +75,25 @@ in `metadata`, `headers` and `substitutions`, are sent as you wrote them.
 
 | Call | Answers |
 | --- | --- |
-| `sendora.email.send(**message)` | `AcceptedEmail` with `message_id`, `status`, `submitted_at` and `test` |
+| `sendora.email.send(**message)` | `AcceptedEmail` with `message_id`, `status`, `submitted_at`, `test`, `suppressed` |
 | `sendora.email.send_batch(messages)` | `BatchResult` with `results`, one per message in order |
 
 `accepted` means the message is stored and on its way to the mail server;
 delivery, deferral, bounce and complaint arrive later as events on the
 message and as webhooks.
+
+A message leaves out each recipient that is on its stream's
+[suppression list](#suppressions), and goes to the others. `suppressed` lists
+those left out, each with its `address` and `reason`, and is empty when the
+message goes to everybody. No webhook goes for them, so have your code read it:
+
+```python
+accepted = sendora.email.send(**message)
+for left_out in accepted.suppressed:
+    print(f"{accepted.message_id} left out a recipient: {left_out.reason}")
+```
+
+The `repr` of an accepted message shows no address, so you can log it.
 
 `idempotency_key=` names the request so a retry cannot send twice. The
 SDK makes a random UUID when you give none; give your own when a retry
@@ -95,9 +108,9 @@ first switched tracking on in the dashboard. If Sendora has withdrawn
 tracking from the account, it raises `tracking_unavailable`.
 
 A batch never raises for one refused message. Each result is an
-`AcceptedBatchItem` with the id, or a `RefusedBatchItem` with the same
-`code` a single send would raise; a retried batch answers the items sent
-before with `replayed=True`.
+`AcceptedBatchItem` with the id and its own `suppressed`, or a
+`RefusedBatchItem` with the same `code` a single send would raise; a retried
+batch answers the items sent before with `replayed=True`.
 
 ```python
 from sendora.types import RefusedBatchItem
@@ -142,6 +155,10 @@ three characters or more of one, `stream_id`, `broadcast_id`, `tag`,
 list of them), `from_` and `to` as an aware `datetime` or ISO 8601,
 `limit` (1 to 100, 50 by default) and `after`, the previous page's
 `next`. Bodies are never returned; the log keeps messages for 13 months.
+
+A message's `suppressed` lists each recipient that it left out, with the
+`address`, the `kind` and the `reason`. A search for a `recipient` finds such a
+message too, unless the search has a `status`.
 
 Where mail is tracked, each recipient has `tracked`, `opens`, `clicks`,
 `first_open_at` and `first_human_open_at`. `messages.get` adds `tracking`, and
@@ -232,8 +249,12 @@ progress = sendora.broadcasts.get(accepted.broadcast_id)
 ## Suppressions
 
 Addresses the server no longer sends to: hard bounces, spam complaints,
-unsubscribes and entries added by hand. A send to one of them raises
-`recipient_suppressed`.
+unsubscribes and entries added by hand. A message goes to its other recipients,
+and `suppressed` on the answer lists those it left out. If every recipient is on
+the list, the send raises `recipient_suppressed`.
+
+Give a message that one person must get, such as an invoice, no other
+recipient. The send then fails if their address is on the list.
 
 | Call | Answers |
 | --- | --- |
@@ -692,7 +713,7 @@ except SendoraError as error:
 | `broadcast_not_open` | 409 | The broadcast is cancelled already, or completed with no message left to stop. |
 | `unsubscribe_placeholder_missing` | 422 | A broadcast message lacks `{{ unsubscribe_url }}` in a part. |
 | `list_unsubscribe_reserved` | 422 | Sendora writes List-Unsubscribe on broadcast streams; leave it out. |
-| `recipient_suppressed` | 422 | Recipients on the suppression list; `suppressed` lists them. |
+| `recipient_suppressed` | 422 | Every recipient is on the suppression list; `suppressed` lists them. |
 | `test_address_on_live_server` | 422 | Addresses at simulator.sendora.se are for test servers; `addresses` lists them. |
 | `stream_kind_not_allowed` | 422 | A test server has no inbound stream; receive on a live server. |
 | `mode_immutable` | 400 | A server's mode is fixed at creation; create a new server for the other mode. |
@@ -867,6 +888,7 @@ def answer(request: httpx2.Request) -> httpx2.Response:
             "status": "accepted",
             "submittedAt": "2026-09-26T10:00:00.000Z",
             "test": False,
+            "suppressed": [],
         },
     )
 

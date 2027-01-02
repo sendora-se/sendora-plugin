@@ -125,10 +125,15 @@ every error code and every event is in it.
   tracked. Remove an entry whose `Source` is
   `sendora.TrackingOptOutSourceRecipient` only after new consent. An erased
   entry's `Address` is nil, and only its address removes it.
-- Addresses on the suppression list are refused with `recipient_suppressed`.
-  Lift a hard bounce with `client.Suppressions.Delete(...)`. A spam complaint
-  or an unsubscribe cannot be lifted by the customer. Lists are per stream:
-  set `StreamID` when the send went on a stream other than the default.
+- A message leaves out each recipient on its stream's suppression list, and
+  goes to the others. Nothing else tells the app, so read
+  `Suppressed.Recipients()` on the answer, and log the `MessageID` and the
+  count, never the addresses. If every recipient is on the list, the send fails
+  with `recipient_suppressed`. So give a message that one person must get, such
+  as an invoice, no other recipient. Lift a hard bounce with
+  `client.Suppressions.Delete(...)`. A spam complaint or an unsubscribe cannot
+  be lifted by the customer. Set `StreamID` when the send went on a stream
+  other than the default.
 - `From` must be on a verified sending domain of the account.
   `account.Domains.Create(...)` returns the two DNS records to add, and
   `account.Domains.Verify(ctx, domainID)` checks them now. A server key
@@ -178,20 +183,24 @@ every error code and every event is in it.
 ## The shape of a call
 
 ```go
-func sendInvoice(ctx context.Context, client *sendora.Client, address, invoiceID string) (string, error) {
+func confirm(ctx context.Context, client *sendora.Client, address, orderID string) (string, error) {
 	accepted, err := client.Email.Send(ctx, sendora.Email{
 		From:     sendora.Address{Email: "no-reply@example.se", Name: "Example AB"},
 		To:       []sendora.Address{{Email: address}},
-		Subject:  "Din faktura för september",
-		Text:     "Hej! Fakturan finns på Mina sidor.",
-		Tag:      "invoice",
-		Metadata: map[string]string{"invoice_id": invoiceID},
-	}, sendora.WithIdempotencyKey("invoice-"+invoiceID))
+		Bcc:      []sendora.Address{{Email: "arkiv@example.se"}},
+		Subject:  "Tack för din beställning",
+		Text:     "Hej! Vi har tagit emot din beställning.",
+		Tag:      "order",
+		Metadata: map[string]string{"order_id": orderID},
+	}, sendora.WithIdempotencyKey("order-"+orderID))
 	if errors.Is(err, sendora.ErrorCodeRecipientSuppressed) {
-		return "", nil // the error's SuppressedRecipients() lists the addresses and why
+		return "", nil // nobody is left to send to
 	}
 	if err != nil {
 		return "", err
+	}
+	if leftOut := accepted.Suppressed.Recipients(); len(leftOut) > 0 {
+		log.Printf("%s left out %d suppressed", accepted.MessageID, len(leftOut))
 	}
 	return accepted.MessageID, nil
 }

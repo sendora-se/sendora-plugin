@@ -118,11 +118,14 @@ every error code and every event is in it.
   tracked. Remove an entry whose `source()` is `RECIPIENT` only after new
   consent. An erased entry has an empty `address()`, and only its address
   removes it.
-- Addresses on the suppression list are refused with
-  `recipient_suppressed`. Lift a hard bounce with
-  `suppressions().delete(...)`. A spam complaint or an unsubscribe cannot
-  be lifted by the customer. Lists are per stream: set `streamId` when
-  the send went on a stream other than the default.
+- A message leaves out each recipient on its stream's suppression list, and
+  goes to the others. Nothing else tells the app, so read `suppressed()` on the
+  answer, and log the `messageId()` and the count, never the addresses. If
+  every recipient is on the list, the send throws `recipient_suppressed`. So
+  give a message that one person must get, such as an invoice, no other
+  recipient. Lift a hard bounce with `suppressions().delete(...)`. A spam
+  complaint or an unsubscribe cannot be lifted by the customer. Set `streamId`
+  when the send went on a stream other than the default.
 - `from` must be on a verified sending domain of the account.
   `account.domains().create(domain)` returns the two DNS records to add,
   and `account.domains().verify(domainId)` checks them now. A server key
@@ -177,7 +180,6 @@ import se.sendora.exception.SendoraException;
 import se.sendora.model.AcceptedEmail;
 import se.sendora.model.Email;
 import se.sendora.model.ErrorCode;
-import se.sendora.model.SuppressedRecipient;
 
 Sendora sendora = Sendora.fromEnv();
 
@@ -185,18 +187,21 @@ try {
     AcceptedEmail accepted = sendora.email().send(Email.builder()
             .from("no-reply@example.se", "Example AB")
             .to("anna@example.com")
-            .subject("Din faktura för september")
-            .text("Hej Anna, fakturan finns bifogad.")
-            .tag("invoice")
+            .bcc("arkiv@example.se")
+            .subject("Tack för din beställning")
+            .text("Hej Anna, vi har tagit emot din beställning.")
+            .tag("order")
             .build());
     System.out.println(accepted.messageId());
+    if (!accepted.suppressed().isEmpty()) {
+        System.out.println(
+                accepted.messageId() + " left out " + accepted.suppressed().size() + " suppressed");
+    }
 } catch (SendoraException error) {
     if (error.code() != ErrorCode.RECIPIENT_SUPPRESSED) {
         throw error;
     }
-    for (SuppressedRecipient entry : error.suppressedRecipients()) {
-        System.out.println(entry.address() + " is suppressed: " + entry.reasonAsString());
-    }
+    System.out.println("nobody is left to send to");
 }
 ```
 

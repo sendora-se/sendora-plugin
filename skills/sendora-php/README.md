@@ -92,12 +92,24 @@ keys of digits included.
 
 | Call | Returns |
 | --- | --- |
-| `$sendora->email->send(...$message)` | `AcceptedEmail` with `messageId`, `status`, `submittedAt` and `test` |
+| `$sendora->email->send(...$message)` | `AcceptedEmail` with `messageId`, `status`, `submittedAt`, `test`, `suppressed` |
 | `$sendora->email->sendBatch($messages)` | `BatchResult` with `results`, one per message in order; 100 at most |
 
 `accepted` means the message is stored and on its way to the mail server.
 Delivery, deferral, bounce and complaint arrive later as events on the
 message and as webhooks.
+
+A message leaves out each recipient that is on its stream's
+[suppression list](#suppressions), and goes to the others. `suppressed` lists
+those left out, each with its `address` and `reason`, and is empty when the
+message goes to everybody. No webhook goes for them, so have your code read it:
+
+```php
+$accepted = $sendora->email->send(...$message);
+foreach ($accepted->suppressed as $leftOut) {
+    error_log("{$accepted->messageId} left out a recipient: {$leftOut->reason}");
+}
+```
 
 `send()` also takes a message as an array with the same keys as its
 arguments, spread with `...`, and so does each item of `sendBatch()`.
@@ -118,8 +130,9 @@ first switched tracking on in the dashboard. If Sendora has withdrawn
 tracking from the account, it throws `tracking_unavailable`.
 
 A batch never throws for one refused message. Each result is an
-`AcceptedBatchItem` with the `messageId`, or a `RefusedBatchItem` with
-the `errorCode` and fields that a single send would throw. Both have
+`AcceptedBatchItem` with the `messageId` and its own `suppressed`, or a
+`RefusedBatchItem` with the `errorCode` and fields that a single send would
+throw. Both have
 `index`, the message's place in the list, counted from 0. A retried batch
 returns the items sent before with `replayed` set.
 
@@ -169,6 +182,10 @@ or a list of them. `from` and `to` take a `DateTimeInterface` or RFC 3339
 text. `limit` is 1 to 100, 50 by default, and `after` is the previous
 page's `next`. Bodies are never returned, and the log keeps messages for
 13 months.
+
+A message's `suppressed` lists each recipient that it left out, with the
+`address`, the `kind` and the `reason`. A search for a `recipient` finds such a
+message too, unless the search has a `status`.
 
 Where mail is tracked, each `MessageRecipient` has `tracked`, `opens`,
 `clicks`, `firstOpenAt` and `firstHumanOpenAt`. `messages->get()` adds
@@ -275,8 +292,12 @@ $progress = $sendora->broadcasts->get($accepted->broadcastId);
 ## Suppressions
 
 Addresses the server no longer sends to: hard bounces, spam complaints,
-unsubscribes and entries added by hand. A send to one of them throws
-`recipient_suppressed`.
+unsubscribes and entries added by hand. A message goes to its other recipients,
+and the answer's `suppressed` lists those it left out. If every recipient is on
+the list, the send throws `recipient_suppressed`.
+
+Give a message that one person must get, such as an invoice, no other
+recipient. The send then fails if their address is on the list.
 
 | Call | Returns |
 | --- | --- |
@@ -878,7 +899,7 @@ try {
 | `broadcast_not_open` | 409 | The broadcast is cancelled already, or completed with no message left to stop. |
 | `unsubscribe_placeholder_missing` | 422 | A broadcast message lacks `{{ unsubscribe_url }}` in a part. |
 | `list_unsubscribe_reserved` | 422 | Sendora writes List-Unsubscribe on broadcast streams; leave it out. |
-| `recipient_suppressed` | 422 | Recipients on the suppression list; `suppressed` lists them. |
+| `recipient_suppressed` | 422 | Every recipient is on the suppression list; `suppressed` lists them. |
 | `test_address_on_live_server` | 422 | Addresses at simulator.sendora.se are for test servers; `addresses` lists them. |
 | `stream_kind_not_allowed` | 422 | A test server has no inbound stream; receive on a live server. |
 | `mode_immutable` | 400 | A server's mode is fixed at creation; create a new server for the other mode. |
@@ -1077,6 +1098,12 @@ message maps to a send this way:
 - After a send, the sent message's `getMessageId()` is Sendora's message
   id, the one the log and the webhooks use. Symfony's `SentMessageEvent`
   carries it.
+- If a recipient is on the suppression list, the mail goes to the others. The
+  app's log then gets a warning with the message's id and how many it left out,
+  and `$sendora->messages->get($id)->suppressed` says who. Without the
+  framework, pass the transport your `logger:`. Give a mail that one person
+  must get, such as an invoice, no other recipient. It then fails if their
+  address is on the list.
 - A failure is a `TransportException` with the SDK's message, the HTTP
   status as its code and the SDK's exception as its previous. So
   Symfony's failover and round-robin transports work.
@@ -1192,6 +1219,7 @@ final class InvoiceMailTest extends TestCase
             'status' => 'accepted',
             'submittedAt' => '2026-09-26T10:00:00.000Z',
             'test' => false,
+            'suppressed' => [],
         ]);
         $sendora = new Sendora('sk_unit_test', httpClient: new Psr18Client(new MockHttpClient($answer)));
 

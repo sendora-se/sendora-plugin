@@ -258,13 +258,28 @@ since a program that marshals an answer asks for its content.
 
 | Call | Returns |
 | --- | --- |
-| `client.Email.Send(ctx, email)` | `*sendora.AcceptedEmail` with `MessageID`, `Status`, `SubmittedAt` and `Test` |
+| `client.Email.Send(ctx, email)` | `*sendora.AcceptedEmail` with `MessageID`, `Status`, `SubmittedAt`, `Test` and `Suppressed` |
 | `client.Email.SendBatch(ctx, emails)` | `*sendora.BatchResult` with `Results`, one per message in order; 100 at most |
 
 A `Status` of `sendora.AcceptedEmailStatusAccepted` means that the message
 is stored and queued for delivery. Delivery, deferral, bounce and complaint
 arrive later, as events on the message and as webhooks. `Test` is true when
 a test server took the message, which it never delivers.
+
+A message leaves out each recipient that is on its stream's
+[suppression list](#suppressions), and goes to the others. `Suppressed` lists
+those left out, each with its `Address` and `Reason`, and is empty when the
+message goes to everybody. No webhook goes for them, so have your code read it:
+
+```go
+accepted, err := client.Email.Send(ctx, email)
+if err != nil {
+	return err
+}
+for _, recipient := range accepted.Suppressed.Recipients() {
+	fmt.Println(accepted.MessageID, "left out a recipient:", recipient.Reason)
+}
+```
 
 An idempotency key names a send, so that a retry cannot send it twice. The
 SDK makes a random UUID for every send, and repeats it on each retry. Give
@@ -303,8 +318,8 @@ switched tracking on for a stream in the dashboard. If Sendora has withdrawn
 tracking from the account, it fails with `tracking_unavailable`.
 
 A batch never fails for one refused message. Each of its `Results` is a
-`*sendora.AcceptedBatchItem` with the `MessageID`, or a
-`*sendora.RefusedBatchItem` with the `Code` and the `Message`. A refused
+`*sendora.AcceptedBatchItem` with the `MessageID` and its own `Suppressed`, or
+a `*sendora.RefusedBatchItem` with the `Code` and the `Message`. A refused
 item's methods give what only some refusals carry, as an error's methods do,
 such as `RetryAfter()` and `SuppressedRecipients()`. Both kinds have
 `Index`, the message's place in the list, counted from 0. A retried batch
@@ -371,6 +386,10 @@ holds it.
 
 A sent message's body is never returned, and the log keeps messages for 13
 months.
+
+A message's `Suppressed` lists each recipient that it left out, with the
+`Address`, the `Kind` and the `Reason`. It is a plain slice here. A search for a
+`Recipient` finds such a message too, unless the search has a `Status`.
 
 `sendora.InboundSearch` sets the filters of `Inbound.Search`. They are
 `StreamID`, and `From`, the sender's address. `Recipient` is the address of
@@ -522,8 +541,12 @@ Suppressions are the addresses that a stream no longer sends to: hard
 bounces, spam complaints, unsubscribes and entries added by hand in the
 dashboard. An entry's `Reason` is `SuppressionReasonHardBounce`,
 `SuppressionReasonSpamComplaint`, `SuppressionReasonUnsubscribe` or
-`SuppressionReasonManual`. A send to one of them fails with
-`recipient_suppressed`.
+`SuppressionReasonManual`. A message goes to its other recipients, and the
+answer's `Suppressed` lists those it left out. If every recipient is on the
+list, the send fails with `recipient_suppressed`.
+
+Give a message that one person must get, such as an invoice, no other
+recipient. The send then fails if their address is on the list.
 
 | Call | Returns |
 | --- | --- |
@@ -1216,7 +1239,7 @@ Go's style, such as `sendora.ErrorCodeRateLimited` for `rate_limited`:
 | `broadcast_not_open` | 409 | The broadcast is cancelled already, or completed with no message left to stop. |
 | `unsubscribe_placeholder_missing` | 422 | A broadcast message lacks `{{ unsubscribe_url }}` in a part. |
 | `list_unsubscribe_reserved` | 422 | Sendora writes List-Unsubscribe on broadcast streams; leave it out. |
-| `recipient_suppressed` | 422 | Recipients on the suppression list; `SuppressedRecipients()` lists them. |
+| `recipient_suppressed` | 422 | Every recipient is on the suppression list; `SuppressedRecipients()` lists them. |
 | `test_address_on_live_server` | 422 | Addresses at simulator.sendora.se are for test servers; `Addresses()` lists them. |
 | `stream_kind_not_allowed` | 422 | A test server has no inbound stream; receive on a live server. |
 | `mode_immutable` | 400 | A server's mode is fixed at creation; create a new server for the other mode. |
@@ -1440,7 +1463,8 @@ func TestAReceiptNamesItsOrder(t *testing.T) {
 ```
 
 An answer is a struct with exported fields, so a fake builds one as a
-composite literal, as above. A fake builds an error as
+composite literal, as above. `sendora.NewSuppressedRecipients(...)` makes the
+`Suppressed` of an accepted message. A fake builds an error as
 `&sendora.Error{Code: sendora.ErrorCodeNotFound}`, or as the API would give
 it, with `sendora.ErrorFromResponse(status, header, body)`. That takes the
 status, an `http.Header` and the API reference's JSON as bytes. A call that
@@ -1494,6 +1518,8 @@ func TestTheReceiptGoesOnceForItsOrder(t *testing.T) {
   success, as a test server answers, with `Test` true. A send gets a new
   message id and the time of the send. A delete answers nothing, and a route
   that the API lacks gets the API's `not_found`.
+- The stand-in has no suppression list, so a send leaves nobody out. To test
+  what your code does then, use a fake of your own, as above.
 - A send repeated under its key gets its first answer again, and another
   body under that key fails with `idempotency_key_mismatch`, as the API does.
   `Sent()` holds the send once. A `sendoratest.Send` has the

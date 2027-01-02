@@ -135,17 +135,22 @@ every error code and every event is in it.
   `IFluentEmail` is one mail and keeps its recipients, so take a new one
   from `IFluentEmailFactory` for each mail. A send that fails gives an
   unsuccessful response rather than an exception, so check
-  `response.Successful`. A header that Sendora writes itself throws, and so
-  do two different tags, unless a header such as `X-Sendora-Tag` sets one.
+  `response.Successful`. A mail that left out a suppressed recipient is
+  successful, and only a warning in the app's log tells. A header that Sendora
+  writes itself throws, and so do two different tags, unless a header such as
+  `X-Sendora-Tag` sets one.
 - `TrackingOptOuts` is the server's list of addresses that are never
   tracked. Remove an entry whose `Source` is `Recipient` only after new
   consent. An entry's `Address` is `null` when only a hash of it is left,
   and only its address removes it.
-- Addresses on the suppression list are refused with
-  `recipient_suppressed`. Lift a hard bounce with
-  `Suppressions.DeleteAsync(...)`. A spam complaint or an unsubscribe cannot
-  be lifted by the customer. Lists are per stream: set `StreamId` when the
-  send went on a stream other than the default.
+- A message leaves out each recipient on its stream's suppression list, and
+  goes to the others. Nothing else tells the app, so read `Suppressed` on the
+  answer, and log the `MessageId` and the count, never the addresses. If every
+  recipient is on the list, the send throws `recipient_suppressed`. So give a
+  message that one person must get, such as an invoice, no other recipient.
+  Lift a hard bounce with `Suppressions.DeleteAsync(...)`. A spam complaint or
+  an unsubscribe cannot be lifted by the customer. Set `StreamId` when the send
+  went on a stream other than the default.
 - `From` must be on a verified sending domain of the account.
   `account.Domains.CreateAsync(domain)` returns the two DNS records to add,
   and `account.Domains.VerifyAsync(domainId)` checks them now. A server key
@@ -195,12 +200,13 @@ every error code and every event is in it.
 ## The shape of a call
 
 ```csharp
+using Microsoft.Extensions.Logging;
 using Sendora;
 
-public sealed class Invoices(SendoraClient sendora)
+public sealed class Confirmations(SendoraClient sendora, ILogger<Confirmations> logger)
 {
     public async Task<string?> SendAsync(
-        string address, string invoiceId, CancellationToken cancellationToken)
+        string address, string orderId, CancellationToken cancellationToken)
     {
         try
         {
@@ -209,17 +215,24 @@ public sealed class Invoices(SendoraClient sendora)
                 {
                     From = new("no-reply@example.se", "Example AB"),
                     To = [address],
-                    Subject = "Din faktura för september",
-                    Text = "Hej! Fakturan finns på Mina sidor.",
-                    Tag = "invoice",
-                    Metadata = { ["invoice_id"] = invoiceId },
+                    Bcc = ["arkiv@example.se"],
+                    Subject = "Tack för din beställning",
+                    Text = "Hej! Vi har tagit emot din beställning.",
+                    Tag = "order",
+                    Metadata = { ["order_id"] = orderId },
                 },
                 cancellationToken);
+            if (accepted.Suppressed.Count > 0)
+            {
+                logger.LogWarning(
+                    "{MessageId} left out {Count} suppressed",
+                    accepted.MessageId, accepted.Suppressed.Count);
+            }
             return accepted.MessageId;
         }
         catch (SendoraException error) when (error.Code == SendoraErrorCode.RecipientSuppressed)
         {
-            return null; // error.GetSuppressedRecipients() lists the addresses and why
+            return null; // nobody is left to send to
         }
     }
 }
